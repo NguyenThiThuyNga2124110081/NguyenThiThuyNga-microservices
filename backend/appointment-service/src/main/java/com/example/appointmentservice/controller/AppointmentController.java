@@ -1,7 +1,10 @@
 package com.example.appointmentservice.controller;
 
+import com.example.appointmentservice.dto.AppointmentFullDetailsResponse;
 import com.example.appointmentservice.dto.AppointmentRequest;
 import com.example.appointmentservice.dto.AppointmentResponse;
+import com.example.appointmentservice.dto.AppointmentWithPatientResponse;
+import com.example.appointmentservice.dto.DoctorResponse;
 import com.example.appointmentservice.service.AppointmentService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -29,6 +32,22 @@ public class AppointmentController {
     @GetMapping("/{id}")
     public ResponseEntity<AppointmentResponse> getById(@PathVariable Long id) {
         return ResponseEntity.ok(appointmentService.getById(id));
+    }
+
+    // API kiểm tra giao tiếp RestClient với Doctor Service (Lab 03 - Mục 6)
+    @GetMapping("/doctor/{id}")
+    public ResponseEntity<DoctorResponse> getDoctor(@PathVariable Long id) {
+        return ResponseEntity.ok(appointmentService.getDoctor(id));
+    }
+
+    @GetMapping("/{id}/with-patient")
+    public ResponseEntity<AppointmentWithPatientResponse> getWithPatient(@PathVariable Long id) {
+        return ResponseEntity.ok(appointmentService.getWithPatient(id));
+    }
+
+    @GetMapping("/{id}/full-details")
+    public ResponseEntity<AppointmentFullDetailsResponse> getFullDetails(@PathVariable Long id) {
+        return ResponseEntity.ok(appointmentService.getFullDetails(id));
     }
 
     @GetMapping("/patient/{patientId}")
