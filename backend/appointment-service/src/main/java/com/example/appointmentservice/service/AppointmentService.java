@@ -1,5 +1,7 @@
 package com.example.appointmentservice.service;
 
+import com.example.appointmentservice.dto.AppointmentRequest;
+import com.example.appointmentservice.dto.AppointmentResponse;
 import com.example.appointmentservice.entity.Appointment;
 import com.example.appointmentservice.exception.ResourceNotFoundException;
 import com.example.appointmentservice.repository.AppointmentRepository;
@@ -18,62 +20,107 @@ public class AppointmentService {
         this.appointmentRepository = appointmentRepository;
     }
 
-    @Transactional(readOnly = true)
-    public List<Appointment> getAll() {
-        return appointmentRepository.findAll();
+    public AppointmentResponse toResponse(Appointment appointment) {
+        return new AppointmentResponse(
+                appointment.getId(),
+                appointment.getPatientId(),
+                appointment.getDoctorId(),
+                appointment.getDoctorScheduleId(),
+                appointment.getDoctorName(),
+                appointment.getDepartment(),
+                appointment.getAppointmentDateTime(),
+                appointment.getStatus(),
+                appointment.getReason(),
+                appointment.getCreatedAt(),
+                appointment.getUpdatedAt()
+        );
     }
 
     @Transactional(readOnly = true)
-    public Appointment getById(Long id) {
+    public List<AppointmentResponse> getAll() {
+        return appointmentRepository.findAll()
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public AppointmentResponse getById(Long id) {
+        Appointment appointment = appointmentRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch hẹn với ID: " + id));
+        return toResponse(appointment);
+    }
+
+    @Transactional(readOnly = true)
+    public Appointment getEntityById(Long id) {
         return appointmentRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch hẹn với ID: " + id));
     }
 
     @Transactional(readOnly = true)
-    public List<Appointment> getByPatientId(Long patientId) {
-        return appointmentRepository.findByPatientId(patientId);
+    public List<AppointmentResponse> getByPatientId(Long patientId) {
+        return appointmentRepository.findByPatientId(patientId)
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
-    public Appointment create(Appointment appointment) {
-        if (appointment.getPatientId() == null) {
-            throw new IllegalArgumentException("Patient ID is required");
-        }
-        if (appointment.getAppointmentDateTime() == null) {
-            throw new IllegalArgumentException("Appointment date and time is required");
-        }
-        if (appointment.getStatus() == null || appointment.getStatus().isBlank()) {
-            appointment.setStatus("PENDING");
-        }
-        return appointmentRepository.save(appointment);
+    public AppointmentResponse create(AppointmentRequest request) {
+        String doctorName = (request.doctorName() == null || request.doctorName().isBlank())
+                ? "Bác sĩ chuyên khoa"
+                : request.doctorName();
+        String department = (request.department() == null || request.department().isBlank())
+                ? "Khoa Khám bệnh"
+                : request.department();
+        String status = (request.status() == null || request.status().isBlank())
+                ? "PENDING"
+                : request.status();
+
+        Appointment appointment = new Appointment(
+                null,
+                request.patientId(),
+                request.doctorId(),
+                request.doctorScheduleId(),
+                doctorName,
+                department,
+                request.appointmentDateTime(),
+                status,
+                request.reason()
+        );
+        Appointment saved = appointmentRepository.save(appointment);
+        return toResponse(saved);
     }
 
-    public Appointment update(Long id, Appointment details) {
-        Appointment existing = getById(id);
+    public AppointmentResponse update(Long id, AppointmentRequest request) {
+        Appointment existing = getEntityById(id);
 
-        if (details.getPatientId() != null) {
-            existing.setPatientId(details.getPatientId());
+        if (request.patientId() != null) {
+            existing.setPatientId(request.patientId());
         }
-        if (details.getDoctorName() != null && !details.getDoctorName().isBlank()) {
-            existing.setDoctorName(details.getDoctorName());
+        if (request.doctorId() != null) {
+            existing.setDoctorId(request.doctorId());
         }
-        if (details.getDepartment() != null) {
-            existing.setDepartment(details.getDepartment());
+        if (request.doctorScheduleId() != null) {
+            existing.setDoctorScheduleId(request.doctorScheduleId());
         }
-        if (details.getAppointmentDateTime() != null) {
-            existing.setAppointmentDateTime(details.getAppointmentDateTime());
+        if (request.doctorName() != null && !request.doctorName().isBlank()) {
+            existing.setDoctorName(request.doctorName());
         }
-        if (details.getStatus() != null && !details.getStatus().isBlank()) {
-            existing.setStatus(details.getStatus());
+        if (request.department() != null) {
+            existing.setDepartment(request.department());
         }
-        if (details.getReason() != null) {
-            existing.setReason(details.getReason());
+        existing.setAppointmentDateTime(request.appointmentDateTime());
+        if (request.status() != null && !request.status().isBlank()) {
+            existing.setStatus(request.status());
         }
+        existing.setReason(request.reason());
 
-        return appointmentRepository.save(existing);
+        Appointment updated = appointmentRepository.save(existing);
+        return toResponse(updated);
     }
 
     public void delete(Long id) {
-        Appointment existing = getById(id);
+        Appointment existing = getEntityById(id);
         appointmentRepository.delete(existing);
     }
 }
