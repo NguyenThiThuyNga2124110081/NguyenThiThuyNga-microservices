@@ -2,6 +2,7 @@ package com.example.appointmentservice.client;
 
 import com.example.appointmentservice.dto.DoctorResponse;
 import com.example.appointmentservice.dto.DoctorScheduleDTO;
+import com.example.appointmentservice.dto.MedicalServiceDTO;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -39,5 +40,12 @@ public class DoctorClient {
                 .uri("/api/doctor-schedules/{id}/book", scheduleId)
                 .retrieve()
                 .body(DoctorScheduleDTO.class);
+    }
+
+    public MedicalServiceDTO getMedicalServiceById(Long serviceId) {
+        return restClient.get()
+                .uri("/api/medical-services/{id}", serviceId)
+                .retrieve()
+                .body(MedicalServiceDTO.class);
     }
 }

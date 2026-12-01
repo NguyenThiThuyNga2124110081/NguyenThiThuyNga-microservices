@@ -34,7 +34,7 @@ public class AppointmentController {
         return ResponseEntity.ok(appointmentService.getById(id));
     }
 
-    // API kiểm tra giao tiếp RestClient với Doctor Service (Lab 03 - Mục 6)
+    // API kiểm tra giao tiếp RestClient với Doctor Service (Lab 03 - Câu B)
     @GetMapping("/doctor/{id}")
     public ResponseEntity<DoctorResponse> getDoctor(@PathVariable Long id) {
         return ResponseEntity.ok(appointmentService.getDoctor(id));
@@ -55,10 +55,12 @@ public class AppointmentController {
         return ResponseEntity.ok(appointmentService.getByPatientId(patientId));
     }
 
+    // API tạo lịch khám liên Microservices (Lab 03 - Câu C)
     @PostMapping
-    public ResponseEntity<AppointmentResponse> create(@Valid @RequestBody AppointmentRequest request) {
-        AppointmentResponse created = appointmentService.create(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    public ResponseEntity<AppointmentResponse> createAppointment(@Valid @RequestBody AppointmentRequest request) {
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(appointmentService.createAppointment(request));
     }
 
     @PutMapping("/{id}")

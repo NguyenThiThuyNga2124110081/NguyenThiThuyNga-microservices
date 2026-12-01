@@ -1,6 +1,8 @@
 package com.example.appointmentservice.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public record AppointmentResponse(
     Long id,
@@ -12,6 +14,8 @@ public record AppointmentResponse(
     LocalDateTime appointmentDateTime,
     String status,
     String reason,
+    BigDecimal totalFee,
+    List<AppointmentDetailResponse> details,
     LocalDateTime createdAt,
     LocalDateTime updatedAt
 ) {}

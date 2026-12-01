@@ -3,6 +3,7 @@ package com.example.appointmentservice.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -41,6 +42,9 @@ public class Appointment {
     @Column(name = "reason", length = 255, columnDefinition = "NVARCHAR(255)")
     private String reason;
 
+    @Column(name = "total_fee", precision = 12, scale = 2)
+    private BigDecimal totalFee;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
@@ -50,7 +54,7 @@ public class Appointment {
     public Appointment() {
     }
 
-    public Appointment(Long id, Long patientId, Long doctorId, Long doctorScheduleId, String doctorName, String department, LocalDateTime appointmentDateTime, String status, String reason) {
+    public Appointment(Long id, Long patientId, Long doctorId, Long doctorScheduleId, String doctorName, String department, LocalDateTime appointmentDateTime, String status, String reason, BigDecimal totalFee) {
         this.id = id;
         this.patientId = patientId;
         this.doctorId = doctorId;
@@ -60,6 +64,7 @@ public class Appointment {
         this.appointmentDateTime = appointmentDateTime;
         this.status = status;
         this.reason = reason;
+        this.totalFee = totalFee;
     }
 
     @PrePersist
@@ -68,6 +73,9 @@ public class Appointment {
         this.updatedAt = LocalDateTime.now();
         if (this.status == null) {
             this.status = "PENDING";
+        }
+        if (this.totalFee == null) {
+            this.totalFee = BigDecimal.ZERO;
         }
     }
 
@@ -146,6 +154,14 @@ public class Appointment {
 
     public void setReason(String reason) {
         this.reason = reason;
+    }
+
+    public BigDecimal getTotalFee() {
+        return totalFee;
+    }
+
+    public void setTotalFee(BigDecimal totalFee) {
+        this.totalFee = totalFee;
     }
 
     public LocalDateTime getCreatedAt() {

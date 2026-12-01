@@ -16,10 +16,16 @@ public class AppointmentDetail {
     @JoinColumn(name = "appointment_id", nullable = false)
     private Appointment appointment;
 
+    @Column(name = "medical_service_id")
+    private Long medicalServiceId;
+
+    @Column(name = "quantity")
+    private Integer quantity;
+
     @Column(name = "symptoms", length = 1000, columnDefinition = "NVARCHAR(1000)")
     private String symptoms;
 
-    @Column(name = "consultation_type", length = 50, columnDefinition = "NVARCHAR(50)")
+    @Column(name = "consultation_type", length = 150, columnDefinition = "NVARCHAR(150)")
     private String consultationType;
 
     @Column(name = "estimated_duration_minutes")
@@ -31,9 +37,11 @@ public class AppointmentDetail {
     public AppointmentDetail() {
     }
 
-    public AppointmentDetail(Long id, Appointment appointment, String symptoms, String consultationType, Integer estimatedDurationMinutes, Double fee) {
+    public AppointmentDetail(Long id, Appointment appointment, Long medicalServiceId, Integer quantity, String symptoms, String consultationType, Integer estimatedDurationMinutes, Double fee) {
         this.id = id;
         this.appointment = appointment;
+        this.medicalServiceId = medicalServiceId;
+        this.quantity = quantity;
         this.symptoms = symptoms;
         this.consultationType = consultationType;
         this.estimatedDurationMinutes = estimatedDurationMinutes;
@@ -54,6 +62,22 @@ public class AppointmentDetail {
 
     public void setAppointment(Appointment appointment) {
         this.appointment = appointment;
+    }
+
+    public Long getMedicalServiceId() {
+        return medicalServiceId;
+    }
+
+    public void setMedicalServiceId(Long medicalServiceId) {
+        this.medicalServiceId = medicalServiceId;
+    }
+
+    public Integer getQuantity() {
+        return quantity;
+    }
+
+    public void setQuantity(Integer quantity) {
+        this.quantity = quantity;
     }
 
     public String getSymptoms() {

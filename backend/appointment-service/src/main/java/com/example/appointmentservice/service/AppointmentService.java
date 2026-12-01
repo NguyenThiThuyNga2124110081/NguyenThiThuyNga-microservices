@@ -4,11 +4,17 @@ import com.example.appointmentservice.client.DoctorClient;
 import com.example.appointmentservice.client.PatientClient;
 import com.example.appointmentservice.dto.*;
 import com.example.appointmentservice.entity.Appointment;
+import com.example.appointmentservice.entity.AppointmentDetail;
+import com.example.appointmentservice.entity.AppointmentStatusHistory;
 import com.example.appointmentservice.exception.ResourceNotFoundException;
+import com.example.appointmentservice.repository.AppointmentDetailRepository;
 import com.example.appointmentservice.repository.AppointmentRepository;
+import com.example.appointmentservice.repository.AppointmentStatusHistoryRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -16,18 +22,42 @@ import java.util.List;
 public class AppointmentService {
 
     private final AppointmentRepository appointmentRepository;
+    private final AppointmentDetailRepository appointmentDetailRepository;
+    private final AppointmentStatusHistoryRepository statusHistoryRepository;
     private final PatientClient patientClient;
     private final DoctorClient doctorClient;
 
     public AppointmentService(AppointmentRepository appointmentRepository,
+                              AppointmentDetailRepository appointmentDetailRepository,
+                              AppointmentStatusHistoryRepository statusHistoryRepository,
                               PatientClient patientClient,
                               DoctorClient doctorClient) {
         this.appointmentRepository = appointmentRepository;
+        this.appointmentDetailRepository = appointmentDetailRepository;
+        this.statusHistoryRepository = statusHistoryRepository;
         this.patientClient = patientClient;
         this.doctorClient = doctorClient;
     }
 
+    private AppointmentDetailResponse toDetailResponse(AppointmentDetail d) {
+        return new AppointmentDetailResponse(
+                d.getId(),
+                d.getMedicalServiceId(),
+                d.getConsultationType(),
+                d.getQuantity(),
+                d.getEstimatedDurationMinutes(),
+                d.getSymptoms(),
+                d.getFee() != null ? BigDecimal.valueOf(d.getFee()) : BigDecimal.ZERO
+        );
+    }
+
     public AppointmentResponse toResponse(Appointment appointment) {
+        List<AppointmentDetailResponse> detailResponses = appointmentDetailRepository
+                .findByAppointmentId(appointment.getId())
+                .stream()
+                .map(this::toDetailResponse)
+                .toList();
+
         return new AppointmentResponse(
                 appointment.getId(),
                 appointment.getPatientId(),
@@ -38,6 +68,8 @@ public class AppointmentService {
                 appointment.getAppointmentDateTime(),
                 appointment.getStatus(),
                 appointment.getReason(),
+                appointment.getTotalFee(),
+                detailResponses,
                 appointment.getCreatedAt(),
                 appointment.getUpdatedAt()
         );
@@ -135,43 +167,35 @@ public class AppointmentService {
         );
     }
 
-    public AppointmentResponse create(AppointmentRequest request) {
-        // 1. Kiểm tra thông tin bệnh nhân qua RestClient sang Patient Service
+    @Transactional
+    public AppointmentResponse createAppointment(AppointmentRequest request) {
+        // 1. Gọi Patient Service kiểm tra thông tin bệnh nhân
         patientClient.getById(request.patientId());
 
-        String doctorName = request.doctorName();
-        String department = request.department();
-
-        // 2. Kiểm tra thông tin bác sĩ và lịch khám qua RestClient sang Doctor Service (Lab 03)
-        if (request.doctorId() != null) {
-            DoctorResponse doctor = doctorClient.getById(request.doctorId());
-            if (!Boolean.TRUE.equals(doctor.isActive())) {
-                throw new IllegalArgumentException("Bác sĩ '" + doctor.fullName() + "' hiện không hoạt động, không thể đặt lịch khám");
-            }
-            if (doctorName == null || doctorName.isBlank()) {
-                doctorName = doctor.fullName();
-            }
-            if (department == null || department.isBlank()) {
-                department = doctor.specialty();
-            }
+        // 2. Gọi Doctor Service kiểm tra thông tin bác sĩ và trạng thái hoạt động
+        DoctorResponse doctor = doctorClient.getById(request.doctorId());
+        if (!Boolean.TRUE.equals(doctor.isActive())) {
+            throw new IllegalArgumentException("Bác sĩ '" + doctor.fullName() + "' hiện không hoạt động, không thể đặt lịch khám");
         }
 
+        String doctorName = (request.doctorName() == null || request.doctorName().isBlank())
+                ? doctor.fullName()
+                : request.doctorName();
+        String department = (request.department() == null || request.department().isBlank())
+                ? doctor.specialty()
+                : request.department();
+
+        // 3. Nếu có lịch trực (doctorScheduleId), kiểm tra lịch trống và giữ chỗ
         if (request.doctorScheduleId() != null) {
             DoctorScheduleDTO schedule = doctorClient.getScheduleById(request.doctorScheduleId());
             if (!"AVAILABLE".equalsIgnoreCase(schedule.status())) {
                 throw new IllegalArgumentException("Lịch khám của bác sĩ không khả dụng (Trạng thái: " + schedule.status() + ")");
             }
-            // Giữ chỗ lịch khám trên Doctor Service
             doctorClient.bookSlot(request.doctorScheduleId());
         }
 
-        if (doctorName == null || doctorName.isBlank()) {
-            doctorName = "Bác sĩ chuyên khoa";
-        }
-        if (department == null || department.isBlank()) {
-            department = "Khoa Khám bệnh";
-        }
-
+        // 4. Khởi tạo tổng chi phí = phí khám bác sĩ + tổng phí các dịch vụ khám
+        BigDecimal totalFee = (doctor.consultationFee() != null) ? doctor.consultationFee() : BigDecimal.ZERO;
         String status = (request.status() == null || request.status().isBlank()) ? "PENDING" : request.status();
 
         Appointment appointment = new Appointment(
@@ -183,10 +207,74 @@ public class AppointmentService {
                 department,
                 request.appointmentDateTime(),
                 status,
-                request.reason()
+                request.reason(),
+                BigDecimal.ZERO
         );
-        Appointment saved = appointmentRepository.save(appointment);
-        return toResponse(saved);
+
+        List<AppointmentDetail> detailEntities = new ArrayList<>();
+
+        // 5. Duyệt danh sách dịch vụ khám, gọi Doctor Service lấy thông tin & giá từng dịch vụ
+        for (AppointmentServiceItemRequest item : request.items()) {
+            MedicalServiceDTO medicalService = doctorClient.getMedicalServiceById(item.medicalServiceId());
+            if (!Boolean.TRUE.equals(medicalService.isActive())) {
+                throw new IllegalArgumentException("Dịch vụ khám '" + medicalService.name() + "' hiện tạm ngừng cung cấp");
+            }
+
+            BigDecimal amount = medicalService.price()
+                    .multiply(BigDecimal.valueOf(item.quantity()));
+
+            totalFee = totalFee.add(amount);
+
+            int unitDuration = (medicalService.durationMinutes() != null) ? medicalService.durationMinutes() : 30;
+            AppointmentDetail detail = new AppointmentDetail(
+                    null,
+                    appointment,
+                    medicalService.id(),
+                    item.quantity(),
+                    item.symptoms(),
+                    medicalService.name(),
+                    unitDuration * item.quantity(),
+                    amount.doubleValue()
+            );
+            detailEntities.add(detail);
+        }
+
+        // 6. Cập nhật tổng chi phí và lưu Appointment + AppointmentDetails + StatusHistory vào SQL Server
+        appointment.setTotalFee(totalFee);
+        Appointment savedAppointment = appointmentRepository.save(appointment);
+        List<AppointmentDetail> savedDetails = appointmentDetailRepository.saveAll(detailEntities);
+
+        AppointmentStatusHistory history = new AppointmentStatusHistory(
+                null,
+                savedAppointment,
+                null,
+                savedAppointment.getStatus(),
+                null,
+                "Hệ thống",
+                "Khởi tạo lịch khám mới qua quy trình liên Microservices"
+        );
+        statusHistoryRepository.save(history);
+
+        // 7. Chuyển đổi sang AppointmentResponse và trả về
+        List<AppointmentDetailResponse> detailResponses = savedDetails.stream()
+                .map(this::toDetailResponse)
+                .toList();
+
+        return new AppointmentResponse(
+                savedAppointment.getId(),
+                savedAppointment.getPatientId(),
+                savedAppointment.getDoctorId(),
+                savedAppointment.getDoctorScheduleId(),
+                savedAppointment.getDoctorName(),
+                savedAppointment.getDepartment(),
+                savedAppointment.getAppointmentDateTime(),
+                savedAppointment.getStatus(),
+                savedAppointment.getReason(),
+                savedAppointment.getTotalFee(),
+                detailResponses,
+                savedAppointment.getCreatedAt(),
+                savedAppointment.getUpdatedAt()
+        );
     }
 
     public AppointmentResponse update(Long id, AppointmentRequest request) {
@@ -197,17 +285,10 @@ public class AppointmentService {
             existing.setPatientId(request.patientId());
         }
 
-        if (request.doctorId() != null) {
-            DoctorResponse doctor = doctorClient.getById(request.doctorId());
-            existing.setDoctorId(request.doctorId());
-            existing.setDoctorName(doctor.fullName());
-            existing.setDepartment(doctor.specialty());
-        } else if (request.doctorName() != null && !request.doctorName().isBlank()) {
-            existing.setDoctorName(request.doctorName());
-            if (request.department() != null) {
-                existing.setDepartment(request.department());
-            }
-        }
+        DoctorResponse doctor = doctorClient.getById(request.doctorId());
+        existing.setDoctorId(request.doctorId());
+        existing.setDoctorName(doctor.fullName());
+        existing.setDepartment(doctor.specialty());
 
         if (request.doctorScheduleId() != null) {
             existing.setDoctorScheduleId(request.doctorScheduleId());
@@ -225,6 +306,8 @@ public class AppointmentService {
 
     public void delete(Long id) {
         Appointment existing = getEntityById(id);
+        appointmentDetailRepository.deleteAll(appointmentDetailRepository.findByAppointmentId(id));
+        statusHistoryRepository.deleteAll(statusHistoryRepository.findByAppointmentId(id));
         appointmentRepository.delete(existing);
     }
 }
