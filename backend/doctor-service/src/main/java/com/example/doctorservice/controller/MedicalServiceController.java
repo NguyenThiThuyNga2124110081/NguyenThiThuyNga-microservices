@@ -12,7 +12,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/medical-services")
-@CrossOrigin(origins = "*")
 public class MedicalServiceController {
 
     private final MedicalServiceManager medicalServiceManager;

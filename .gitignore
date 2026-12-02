@@ -8,6 +8,10 @@
 # Environment
 **/.env
 
+# Frontend / Node
+**/node_modules/
+**/dist/
+
 # Logs
 *.log
 *log.txt

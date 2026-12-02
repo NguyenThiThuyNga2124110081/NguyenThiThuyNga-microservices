@@ -14,7 +14,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/doctor-schedules")
-@CrossOrigin(origins = "*")
 public class DoctorScheduleController {
 
     private final DoctorScheduleService scheduleService;
