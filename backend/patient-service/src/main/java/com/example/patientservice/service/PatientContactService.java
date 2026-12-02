@@ -1,5 +1,7 @@
 package com.example.patientservice.service;
 
+import com.example.patientservice.dto.PatientContactRequest;
+import com.example.patientservice.dto.PatientContactResponse;
 import com.example.patientservice.entity.Patient;
 import com.example.patientservice.entity.PatientContact;
 import com.example.patientservice.exception.ResourceNotFoundException;
@@ -22,59 +24,75 @@ public class PatientContactService {
         this.patientRepository = patientRepository;
     }
 
-    @Transactional(readOnly = true)
-    public List<PatientContact> getAll() {
-        return patientContactRepository.findAll();
+    public PatientContactResponse toResponse(PatientContact c) {
+        return new PatientContactResponse(
+                c.getId(),
+                c.getPatient() != null ? c.getPatient().getId() : null,
+                c.getContactName(),
+                c.getRelationship(),
+                c.getPhoneNumber(),
+                c.getEmail(),
+                c.getIsEmergency()
+        );
     }
 
     @Transactional(readOnly = true)
-    public PatientContact getById(Long id) {
-        return patientContactRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Patient contact not found with id: " + id));
+    public List<PatientContactResponse> getAll() {
+        return patientContactRepository.findAll().stream().map(this::toResponse).toList();
     }
 
-    public PatientContact create(PatientContact contact) {
-        Long targetPatientId = contact.getPatientId();
-        if (targetPatientId == null && contact.getPatient() != null) {
-            targetPatientId = contact.getPatient().getId();
-        }
-        if (targetPatientId == null) {
-            throw new IllegalArgumentException("Patient ID is required for patient contact");
-        }
-        final Long patientIdToFind = targetPatientId;
-        Patient patient = patientRepository.findById(patientIdToFind)
-                .orElseThrow(() -> new ResourceNotFoundException("Patient not found with id: " + patientIdToFind));
-        contact.setPatient(patient);
-        return patientContactRepository.save(contact);
+    @Transactional(readOnly = true)
+    public PatientContactResponse getById(Long id) {
+        PatientContact contact = patientContactRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người liên hệ với ID: " + id));
+        return toResponse(contact);
     }
 
-    public PatientContact update(Long id, PatientContact details) {
-        PatientContact existing = getById(id);
+    @Transactional(readOnly = true)
+    public List<PatientContactResponse> getByPatientId(Long patientId) {
+        return patientContactRepository.findByPatient_Id(patientId).stream().map(this::toResponse).toList();
+    }
 
-        Long targetPatientId = details.getPatientId();
-        if (targetPatientId == null && details.getPatient() != null) {
-            targetPatientId = details.getPatient().getId();
-        }
-        if (targetPatientId != null && !targetPatientId.equals(existing.getPatient().getId())) {
-            final Long patientIdToFind = targetPatientId;
-            Patient patient = patientRepository.findById(patientIdToFind)
-                    .orElseThrow(() -> new ResourceNotFoundException("Patient not found with id: " + patientIdToFind));
+    public PatientContactResponse create(PatientContactRequest request) {
+        Patient patient = patientRepository.findById(request.patientId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bệnh nhân với ID: " + request.patientId()));
+
+        PatientContact contact = new PatientContact(
+                null,
+                patient,
+                request.contactName(),
+                request.relationship(),
+                request.phoneNumber(),
+                request.email(),
+                request.isEmergency() != null ? request.isEmergency() : false
+        );
+        return toResponse(patientContactRepository.save(contact));
+    }
+
+    public PatientContactResponse update(Long id, PatientContactRequest request) {
+        PatientContact existing = patientContactRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người liên hệ với ID: " + id));
+
+        if (!request.patientId().equals(existing.getPatient().getId())) {
+            Patient patient = patientRepository.findById(request.patientId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bệnh nhân với ID: " + request.patientId()));
             existing.setPatient(patient);
         }
 
-        existing.setContactName(details.getContactName());
-        existing.setRelationship(details.getRelationship());
-        existing.setPhoneNumber(details.getPhoneNumber());
-        existing.setEmail(details.getEmail());
-        if (details.getIsEmergency() != null) {
-            existing.setIsEmergency(details.getIsEmergency());
+        existing.setContactName(request.contactName());
+        existing.setRelationship(request.relationship());
+        existing.setPhoneNumber(request.phoneNumber());
+        existing.setEmail(request.email());
+        if (request.isEmergency() != null) {
+            existing.setIsEmergency(request.isEmergency());
         }
 
-        return patientContactRepository.save(existing);
+        return toResponse(patientContactRepository.save(existing));
     }
 
     public void delete(Long id) {
-        PatientContact existing = getById(id);
+        PatientContact existing = patientContactRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người liên hệ với ID: " + id));
         patientContactRepository.delete(existing);
     }
 }

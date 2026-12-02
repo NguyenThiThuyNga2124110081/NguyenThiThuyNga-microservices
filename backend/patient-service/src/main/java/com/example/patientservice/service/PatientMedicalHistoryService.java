@@ -1,5 +1,7 @@
 package com.example.patientservice.service;
 
+import com.example.patientservice.dto.PatientMedicalHistoryRequest;
+import com.example.patientservice.dto.PatientMedicalHistoryResponse;
 import com.example.patientservice.entity.Patient;
 import com.example.patientservice.entity.PatientMedicalHistory;
 import com.example.patientservice.exception.ResourceNotFoundException;
@@ -22,56 +24,71 @@ public class PatientMedicalHistoryService {
         this.patientRepository = patientRepository;
     }
 
-    @Transactional(readOnly = true)
-    public List<PatientMedicalHistory> getAll() {
-        return patientMedicalHistoryRepository.findAll();
+    public PatientMedicalHistoryResponse toResponse(PatientMedicalHistory h) {
+        return new PatientMedicalHistoryResponse(
+                h.getId(),
+                h.getPatient() != null ? h.getPatient().getId() : null,
+                h.getConditionName(),
+                h.getDiagnosedDate(),
+                h.getTreatment(),
+                h.getNotes(),
+                h.getRecordedAt()
+        );
     }
 
     @Transactional(readOnly = true)
-    public PatientMedicalHistory getById(Long id) {
-        return patientMedicalHistoryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Patient medical history not found with id: " + id));
+    public List<PatientMedicalHistoryResponse> getAll() {
+        return patientMedicalHistoryRepository.findAll().stream().map(this::toResponse).toList();
     }
 
-    public PatientMedicalHistory create(PatientMedicalHistory history) {
-        Long targetPatientId = history.getPatientId();
-        if (targetPatientId == null && history.getPatient() != null) {
-            targetPatientId = history.getPatient().getId();
-        }
-        if (targetPatientId == null) {
-            throw new IllegalArgumentException("Patient ID is required for patient medical history");
-        }
-        final Long patientIdToFind = targetPatientId;
-        Patient patient = patientRepository.findById(patientIdToFind)
-                .orElseThrow(() -> new ResourceNotFoundException("Patient not found with id: " + patientIdToFind));
-        history.setPatient(patient);
-        return patientMedicalHistoryRepository.save(history);
+    @Transactional(readOnly = true)
+    public PatientMedicalHistoryResponse getById(Long id) {
+        PatientMedicalHistory history = patientMedicalHistoryRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tiền sử bệnh án với ID: " + id));
+        return toResponse(history);
     }
 
-    public PatientMedicalHistory update(Long id, PatientMedicalHistory details) {
-        PatientMedicalHistory existing = getById(id);
+    @Transactional(readOnly = true)
+    public List<PatientMedicalHistoryResponse> getByPatientId(Long patientId) {
+        return patientMedicalHistoryRepository.findByPatient_Id(patientId).stream().map(this::toResponse).toList();
+    }
 
-        Long targetPatientId = details.getPatientId();
-        if (targetPatientId == null && details.getPatient() != null) {
-            targetPatientId = details.getPatient().getId();
-        }
-        if (targetPatientId != null && !targetPatientId.equals(existing.getPatient().getId())) {
-            final Long patientIdToFind = targetPatientId;
-            Patient patient = patientRepository.findById(patientIdToFind)
-                    .orElseThrow(() -> new ResourceNotFoundException("Patient not found with id: " + patientIdToFind));
+    public PatientMedicalHistoryResponse create(PatientMedicalHistoryRequest request) {
+        Patient patient = patientRepository.findById(request.patientId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bệnh nhân với ID: " + request.patientId()));
+
+        PatientMedicalHistory history = new PatientMedicalHistory(
+                null,
+                patient,
+                request.conditionName(),
+                request.diagnosedDate(),
+                request.treatment(),
+                request.notes()
+        );
+        return toResponse(patientMedicalHistoryRepository.save(history));
+    }
+
+    public PatientMedicalHistoryResponse update(Long id, PatientMedicalHistoryRequest request) {
+        PatientMedicalHistory existing = patientMedicalHistoryRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tiền sử bệnh án với ID: " + id));
+
+        if (!request.patientId().equals(existing.getPatient().getId())) {
+            Patient patient = patientRepository.findById(request.patientId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bệnh nhân với ID: " + request.patientId()));
             existing.setPatient(patient);
         }
 
-        existing.setConditionName(details.getConditionName());
-        existing.setDiagnosedDate(details.getDiagnosedDate());
-        existing.setTreatment(details.getTreatment());
-        existing.setNotes(details.getNotes());
+        existing.setConditionName(request.conditionName());
+        existing.setDiagnosedDate(request.diagnosedDate());
+        existing.setTreatment(request.treatment());
+        existing.setNotes(request.notes());
 
-        return patientMedicalHistoryRepository.save(existing);
+        return toResponse(patientMedicalHistoryRepository.save(existing));
     }
 
     public void delete(Long id) {
-        PatientMedicalHistory existing = getById(id);
+        PatientMedicalHistory existing = patientMedicalHistoryRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tiền sử bệnh án với ID: " + id));
         patientMedicalHistoryRepository.delete(existing);
     }
 }

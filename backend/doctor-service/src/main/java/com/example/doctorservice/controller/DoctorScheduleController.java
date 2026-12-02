@@ -47,6 +47,11 @@ public class DoctorScheduleController {
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<DoctorScheduleResponse> update(@PathVariable Long id, @Valid @RequestBody DoctorScheduleRequest request) {
+        return ResponseEntity.ok(scheduleService.update(id, request));
+    }
+
     @PostMapping("/{id}/book")
     public ResponseEntity<DoctorScheduleResponse> bookSlot(@PathVariable Long id) {
         return ResponseEntity.ok(scheduleService.bookSlot(id));

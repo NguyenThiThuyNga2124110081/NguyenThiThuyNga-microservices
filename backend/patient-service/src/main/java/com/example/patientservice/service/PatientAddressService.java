@@ -1,5 +1,7 @@
 package com.example.patientservice.service;
 
+import com.example.patientservice.dto.PatientAddressRequest;
+import com.example.patientservice.dto.PatientAddressResponse;
 import com.example.patientservice.entity.Patient;
 import com.example.patientservice.entity.PatientAddress;
 import com.example.patientservice.exception.ResourceNotFoundException;
@@ -22,59 +24,75 @@ public class PatientAddressService {
         this.patientRepository = patientRepository;
     }
 
-    @Transactional(readOnly = true)
-    public List<PatientAddress> getAll() {
-        return patientAddressRepository.findAll();
+    public PatientAddressResponse toResponse(PatientAddress a) {
+        return new PatientAddressResponse(
+                a.getId(),
+                a.getPatient() != null ? a.getPatient().getId() : null,
+                a.getAddressLine(),
+                a.getWard(),
+                a.getDistrict(),
+                a.getCity(),
+                a.getIsDefault()
+        );
     }
 
     @Transactional(readOnly = true)
-    public PatientAddress getById(Long id) {
-        return patientAddressRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Patient address not found with id: " + id));
+    public List<PatientAddressResponse> getAll() {
+        return patientAddressRepository.findAll().stream().map(this::toResponse).toList();
     }
 
-    public PatientAddress create(PatientAddress address) {
-        Long targetPatientId = address.getPatientId();
-        if (targetPatientId == null && address.getPatient() != null) {
-            targetPatientId = address.getPatient().getId();
-        }
-        if (targetPatientId == null) {
-            throw new IllegalArgumentException("Patient ID is required for patient address");
-        }
-        final Long patientIdToFind = targetPatientId;
-        Patient patient = patientRepository.findById(patientIdToFind)
-                .orElseThrow(() -> new ResourceNotFoundException("Patient not found with id: " + patientIdToFind));
-        address.setPatient(patient);
-        return patientAddressRepository.save(address);
+    @Transactional(readOnly = true)
+    public PatientAddressResponse getById(Long id) {
+        PatientAddress address = patientAddressRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy địa chỉ bệnh nhân với ID: " + id));
+        return toResponse(address);
     }
 
-    public PatientAddress update(Long id, PatientAddress details) {
-        PatientAddress existing = getById(id);
+    @Transactional(readOnly = true)
+    public List<PatientAddressResponse> getByPatientId(Long patientId) {
+        return patientAddressRepository.findByPatient_Id(patientId).stream().map(this::toResponse).toList();
+    }
 
-        Long targetPatientId = details.getPatientId();
-        if (targetPatientId == null && details.getPatient() != null) {
-            targetPatientId = details.getPatient().getId();
-        }
-        if (targetPatientId != null && !targetPatientId.equals(existing.getPatient().getId())) {
-            final Long patientIdToFind = targetPatientId;
-            Patient patient = patientRepository.findById(patientIdToFind)
-                    .orElseThrow(() -> new ResourceNotFoundException("Patient not found with id: " + patientIdToFind));
+    public PatientAddressResponse create(PatientAddressRequest request) {
+        Patient patient = patientRepository.findById(request.patientId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bệnh nhân với ID: " + request.patientId()));
+
+        PatientAddress address = new PatientAddress(
+                null,
+                patient,
+                request.addressLine(),
+                request.ward(),
+                request.district(),
+                request.city(),
+                request.isDefault() != null ? request.isDefault() : false
+        );
+        return toResponse(patientAddressRepository.save(address));
+    }
+
+    public PatientAddressResponse update(Long id, PatientAddressRequest request) {
+        PatientAddress existing = patientAddressRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy địa chỉ bệnh nhân với ID: " + id));
+
+        if (!request.patientId().equals(existing.getPatient().getId())) {
+            Patient patient = patientRepository.findById(request.patientId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bệnh nhân với ID: " + request.patientId()));
             existing.setPatient(patient);
         }
 
-        existing.setAddressLine(details.getAddressLine());
-        existing.setWard(details.getWard());
-        existing.setDistrict(details.getDistrict());
-        existing.setCity(details.getCity());
-        if (details.getIsDefault() != null) {
-            existing.setIsDefault(details.getIsDefault());
+        existing.setAddressLine(request.addressLine());
+        existing.setWard(request.ward());
+        existing.setDistrict(request.district());
+        existing.setCity(request.city());
+        if (request.isDefault() != null) {
+            existing.setIsDefault(request.isDefault());
         }
 
-        return patientAddressRepository.save(existing);
+        return toResponse(patientAddressRepository.save(existing));
     }
 
     public void delete(Long id) {
-        PatientAddress existing = getById(id);
+        PatientAddress existing = patientAddressRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy địa chỉ bệnh nhân với ID: " + id));
         patientAddressRepository.delete(existing);
     }
 }

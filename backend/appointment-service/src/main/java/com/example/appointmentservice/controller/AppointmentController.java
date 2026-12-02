@@ -3,6 +3,8 @@ package com.example.appointmentservice.controller;
 import com.example.appointmentservice.dto.AppointmentFullDetailsResponse;
 import com.example.appointmentservice.dto.AppointmentRequest;
 import com.example.appointmentservice.dto.AppointmentResponse;
+import com.example.appointmentservice.dto.AppointmentStatusHistoryResponse;
+import com.example.appointmentservice.dto.AppointmentStatusRequest;
 import com.example.appointmentservice.dto.AppointmentWithPatientResponse;
 import com.example.appointmentservice.dto.DoctorResponse;
 import com.example.appointmentservice.service.AppointmentService;
@@ -65,6 +67,16 @@ public class AppointmentController {
     @PutMapping("/{id}")
     public ResponseEntity<AppointmentResponse> update(@PathVariable Long id, @Valid @RequestBody AppointmentRequest request) {
         return ResponseEntity.ok(appointmentService.update(id, request));
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<AppointmentResponse> updateStatus(@PathVariable Long id, @Valid @RequestBody AppointmentStatusRequest request) {
+        return ResponseEntity.ok(appointmentService.updateStatus(id, request));
+    }
+
+    @GetMapping("/{id}/status-histories")
+    public ResponseEntity<List<AppointmentStatusHistoryResponse>> getStatusHistories(@PathVariable Long id) {
+        return ResponseEntity.ok(appointmentService.getStatusHistories(id));
     }
 
     @DeleteMapping("/{id}")

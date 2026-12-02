@@ -33,6 +33,15 @@ export default function BookingPage({ selectedServices, setSelectedServices }) {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
+  const [showNewPatient, setShowNewPatient] = useState(false);
+  const [newPatient, setNewPatient] = useState({
+    fullName: "",
+    dateOfBirth: "",
+    gender: "Nam",
+    identityCardNumber: "",
+    phoneNumber: "",
+    email: ""
+  });
 
   useEffect(() => {
     async function loadInitialData() {
@@ -114,6 +123,22 @@ export default function BookingPage({ selectedServices, setSelectedServices }) {
     setSelectedServices((prev) => prev.filter((item) => item.id !== id));
   };
 
+  async function handleQuickRegisterPatient() {
+    setErrorMessage("");
+    setFieldErrors({});
+    try {
+      const created = await patientService.create(newPatient);
+      setPatients((prev) => [...prev, created]);
+      setSelectedPatientId(String(created.id));
+      setShowNewPatient(false);
+      setNewPatient({ fullName: "", dateOfBirth: "", gender: "Nam", identityCardNumber: "", phoneNumber: "", email: "" });
+    } catch (error) {
+      const data = error.response?.data;
+      setErrorMessage(data?.message || "Không thể đăng ký hồ sơ bệnh nhân mới.");
+      if (data?.errors) setFieldErrors(data.errors);
+    }
+  }
+
   async function handleCreateAppointment() {
     setErrorMessage("");
     setFieldErrors({});
@@ -186,7 +211,16 @@ export default function BookingPage({ selectedServices, setSelectedServices }) {
             <h3 style={{ fontSize: "1.1rem", marginBottom: 14 }}>1. Thông tin Bệnh nhân &amp; Bác sĩ</h3>
             <div className="grid-2">
               <div className="form-group">
-                <label className="form-label">Chọn bệnh nhân *</label>
+                <label className="form-label" style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span>Chọn bệnh nhân *</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPatient(!showNewPatient)}
+                    style={{ background: "none", border: "none", color: "#0f766e", cursor: "pointer", fontWeight: 600 }}
+                  >
+                    {showNewPatient ? "Đóng form mới" : "+ Bệnh nhân mới"}
+                  </button>
+                </label>
                 <select
                   className="form-control"
                   value={selectedPatientId}
@@ -254,6 +288,27 @@ export default function BookingPage({ selectedServices, setSelectedServices }) {
                 placeholder="Ví dụ: Khám tim mạch định kỳ, đau đầu, kiểm tra sức khỏe..."
               />
             </div>
+
+            {showNewPatient && (
+              <div style={{ marginTop: 16, padding: 14, background: "#f8fafc", borderRadius: 8, border: "1px solid #cbd5e1" }}>
+                <h4 style={{ marginBottom: 10 }}>Đăng ký nhanh Hồ sơ Bệnh nhân mới</h4>
+                <div className="grid-3">
+                  <input type="text" className="form-control" placeholder="Họ tên *" value={newPatient.fullName} onChange={(e) => setNewPatient({ ...newPatient, fullName: e.target.value })} />
+                  <input type="date" className="form-control" value={newPatient.dateOfBirth} onChange={(e) => setNewPatient({ ...newPatient, dateOfBirth: e.target.value })} />
+                  <select className="form-control" value={newPatient.gender} onChange={(e) => setNewPatient({ ...newPatient, gender: e.target.value })}>
+                    <option value="Nam">Nam</option>
+                    <option value="Nữ">Nữ</option>
+                    <option value="Khác">Khác</option>
+                  </select>
+                  <input type="text" className="form-control" placeholder="CCCD (9-12 số) *" value={newPatient.identityCardNumber} onChange={(e) => setNewPatient({ ...newPatient, identityCardNumber: e.target.value })} />
+                  <input type="text" className="form-control" placeholder="Số điện thoại *" value={newPatient.phoneNumber} onChange={(e) => setNewPatient({ ...newPatient, phoneNumber: e.target.value })} />
+                  <input type="email" className="form-control" placeholder="Email" value={newPatient.email} onChange={(e) => setNewPatient({ ...newPatient, email: e.target.value })} />
+                </div>
+                <button type="button" className="btn btn-primary btn-sm" style={{ marginTop: 10 }} onClick={handleQuickRegisterPatient}>
+                  Lưu &amp; Chọn bệnh nhân này
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="card">

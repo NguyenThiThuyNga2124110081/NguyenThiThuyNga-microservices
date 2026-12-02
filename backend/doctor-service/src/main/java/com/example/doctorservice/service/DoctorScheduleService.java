@@ -86,11 +86,35 @@ public class DoctorScheduleService {
                 req.endTime(),
                 req.maxPatients(),
                 0,
-                "AVAILABLE",
+                (req.status() != null && !req.status().isBlank()) ? req.status() : "AVAILABLE",
                 req.roomNumber()
         );
         DoctorSchedule saved = scheduleRepository.save(schedule);
         return toResponse(saved);
+    }
+
+    public DoctorScheduleResponse update(Long id, DoctorScheduleRequest req) {
+        DoctorSchedule existing = getEntityById(id);
+
+        if (!req.doctorId().equals(existing.getDoctorId())) {
+            doctorRepository.findById(req.doctorId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bác sĩ với ID: " + req.doctorId()));
+            existing.setDoctorId(req.doctorId());
+        }
+
+        existing.setWorkDate(req.workDate());
+        existing.setShift(req.shift());
+        existing.setStartTime(req.startTime());
+        existing.setEndTime(req.endTime());
+        if (req.maxPatients() != null) {
+            existing.setMaxPatients(req.maxPatients());
+        }
+        if (req.status() != null && !req.status().isBlank()) {
+            existing.setStatus(req.status());
+        }
+        existing.setRoomNumber(req.roomNumber());
+
+        return toResponse(scheduleRepository.save(existing));
     }
 
     public DoctorScheduleResponse bookSlot(Long scheduleId) {

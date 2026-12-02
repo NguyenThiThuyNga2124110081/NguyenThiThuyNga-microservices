@@ -20,5 +20,27 @@ export const appointmentService = {
   create: async (data) => {
     const response = await appointmentApi.post("/appointments", data);
     return response.data;
+  },
+  updateStatus: async (id, data) => {
+    const response = await appointmentApi.patch(`/appointments/${id}/status`, data);
+    return response.data;
+  },
+  getStatusHistories: async (id) => {
+    const response = await appointmentApi.get(`/appointments/${id}/status-histories`);
+    return response.data;
+  },
+  remove: async (id) => {
+    await appointmentApi.delete(`/appointments/${id}`);
+  },
+  getNotesByAppointment: async (appointmentId) => {
+    const response = await appointmentApi.get(`/appointment-notes/appointment/${appointmentId}`);
+    return response.data;
+  },
+  createNote: async (data) => {
+    const response = await appointmentApi.post("/appointment-notes", data);
+    return response.data;
+  },
+  deleteNote: async (id) => {
+    await appointmentApi.delete(`/appointment-notes/${id}`);
   }
 };

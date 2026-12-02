@@ -46,6 +46,21 @@ export default function MyAppointmentsPage() {
     }
   };
 
+  const handleCancelAppointment = async (id) => {
+    if (!window.confirm(`Bạn muốn hủy lịch hẹn #${id}?`)) return;
+    setError("");
+    try {
+      await appointmentService.updateStatus(id, {
+        status: "CANCELLED",
+        changedBy: "Bệnh nhân (Client)",
+        changeReason: "Bệnh nhân gửi yêu cầu hủy lịch trên trang tra cứu"
+      });
+      await handleFilter(patientId);
+    } catch {
+      setError("Không thể hủy lịch hẹn này.");
+    }
+  };
+
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18, flexWrap: "wrap", gap: 12 }}>
@@ -95,7 +110,7 @@ export default function MyAppointmentsPage() {
                     {app.status}
                   </span>
                 </td>
-                <td>
+                <td style={{ display: "flex", gap: 6 }}>
                   <button
                     type="button"
                     className="btn btn-outline btn-sm"
@@ -103,6 +118,15 @@ export default function MyAppointmentsPage() {
                   >
                     Chi tiết
                   </button>
+                  {(app.status === "PENDING" || app.status === "CONFIRMED") && (
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      onClick={() => handleCancelAppointment(app.id)}
+                    >
+                      Hủy lịch
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}

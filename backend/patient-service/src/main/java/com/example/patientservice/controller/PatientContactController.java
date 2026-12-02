@@ -1,6 +1,7 @@
 package com.example.patientservice.controller;
 
-import com.example.patientservice.entity.PatientContact;
+import com.example.patientservice.dto.PatientContactRequest;
+import com.example.patientservice.dto.PatientContactResponse;
 import com.example.patientservice.service.PatientContactService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -20,24 +21,28 @@ public class PatientContactController {
     }
 
     @GetMapping
-    public ResponseEntity<List<PatientContact>> getAll() {
+    public ResponseEntity<List<PatientContactResponse>> getAll() {
         return ResponseEntity.ok(patientContactService.getAll());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<PatientContact> getById(@PathVariable Long id) {
+    public ResponseEntity<PatientContactResponse> getById(@PathVariable Long id) {
         return ResponseEntity.ok(patientContactService.getById(id));
     }
 
+    @GetMapping("/patient/{patientId}")
+    public ResponseEntity<List<PatientContactResponse>> getByPatientId(@PathVariable Long patientId) {
+        return ResponseEntity.ok(patientContactService.getByPatientId(patientId));
+    }
+
     @PostMapping
-    public ResponseEntity<PatientContact> create(@Valid @RequestBody PatientContact contact) {
-        PatientContact created = patientContactService.create(contact);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    public ResponseEntity<PatientContactResponse> create(@Valid @RequestBody PatientContactRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(patientContactService.create(request));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<PatientContact> update(@PathVariable Long id, @Valid @RequestBody PatientContact contact) {
-        return ResponseEntity.ok(patientContactService.update(id, contact));
+    public ResponseEntity<PatientContactResponse> update(@PathVariable Long id, @Valid @RequestBody PatientContactRequest request) {
+        return ResponseEntity.ok(patientContactService.update(id, request));
     }
 
     @DeleteMapping("/{id}")

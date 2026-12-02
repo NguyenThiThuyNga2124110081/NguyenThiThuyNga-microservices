@@ -8,6 +8,11 @@ import BookingPage from "../pages/client/BookingPage";
 import BookingSuccessPage from "../pages/client/BookingSuccessPage";
 import MyAppointmentsPage from "../pages/client/MyAppointmentsPage";
 import DashboardPage from "../pages/admin/DashboardPage";
+import PatientsPage from "../pages/admin/PatientsPage";
+import DoctorsAdminPage from "../pages/admin/DoctorsPage";
+import SchedulesPage from "../pages/admin/SchedulesPage";
+import ServicesPage from "../pages/admin/ServicesPage";
+import AppointmentsPage from "../pages/admin/AppointmentsPage";
 
 export default function AppRoutes() {
   const [selectedServices, setSelectedServices] = useState([]);
@@ -34,7 +39,11 @@ export default function AppRoutes() {
       {/* Giao diện Admin */}
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<DashboardPage />} />
-        <Route path="*" element={<DashboardPage />} />
+        <Route path="patients" element={<PatientsPage />} />
+        <Route path="doctors" element={<DoctorsAdminPage />} />
+        <Route path="schedules" element={<SchedulesPage />} />
+        <Route path="services" element={<ServicesPage />} />
+        <Route path="appointments" element={<AppointmentsPage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

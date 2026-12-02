@@ -8,5 +8,5 @@ import java.util.List;
 
 @Repository
 public interface PatientAddressRepository extends JpaRepository<PatientAddress, Long> {
-    List<PatientAddress> findByPatientId(Long patientId);
+    List<PatientAddress> findByPatient_Id(Long patientId);
 }

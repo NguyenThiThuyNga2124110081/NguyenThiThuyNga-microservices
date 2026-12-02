@@ -8,6 +8,7 @@ import com.example.appointmentservice.entity.AppointmentDetail;
 import com.example.appointmentservice.entity.AppointmentStatusHistory;
 import com.example.appointmentservice.exception.ResourceNotFoundException;
 import com.example.appointmentservice.repository.AppointmentDetailRepository;
+import com.example.appointmentservice.repository.AppointmentNoteRepository;
 import com.example.appointmentservice.repository.AppointmentRepository;
 import com.example.appointmentservice.repository.AppointmentStatusHistoryRepository;
 import org.springframework.stereotype.Service;
@@ -23,17 +24,20 @@ public class AppointmentService {
 
     private final AppointmentRepository appointmentRepository;
     private final AppointmentDetailRepository appointmentDetailRepository;
+    private final AppointmentNoteRepository appointmentNoteRepository;
     private final AppointmentStatusHistoryRepository statusHistoryRepository;
     private final PatientClient patientClient;
     private final DoctorClient doctorClient;
 
     public AppointmentService(AppointmentRepository appointmentRepository,
                               AppointmentDetailRepository appointmentDetailRepository,
+                              AppointmentNoteRepository appointmentNoteRepository,
                               AppointmentStatusHistoryRepository statusHistoryRepository,
                               PatientClient patientClient,
                               DoctorClient doctorClient) {
         this.appointmentRepository = appointmentRepository;
         this.appointmentDetailRepository = appointmentDetailRepository;
+        this.appointmentNoteRepository = appointmentNoteRepository;
         this.statusHistoryRepository = statusHistoryRepository;
         this.patientClient = patientClient;
         this.doctorClient = doctorClient;
@@ -304,9 +308,47 @@ public class AppointmentService {
         return toResponse(updated);
     }
 
+    public AppointmentResponse updateStatus(Long id, AppointmentStatusRequest request) {
+        Appointment existing = getEntityById(id);
+        String oldStatus = existing.getStatus();
+        existing.setStatus(request.status());
+        Appointment saved = appointmentRepository.save(existing);
+
+        AppointmentStatusHistory history = new AppointmentStatusHistory(
+                null,
+                saved,
+                oldStatus,
+                request.status(),
+                null,
+                (request.changedBy() != null && !request.changedBy().isBlank()) ? request.changedBy() : "Quản trị viên",
+                (request.changeReason() != null && !request.changeReason().isBlank()) ? request.changeReason() : "Cập nhật trạng thái lịch hẹn"
+        );
+        statusHistoryRepository.save(history);
+
+        return toResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AppointmentStatusHistoryResponse> getStatusHistories(Long appointmentId) {
+        getEntityById(appointmentId);
+        return statusHistoryRepository.findByAppointmentId(appointmentId)
+                .stream()
+                .map(h -> new AppointmentStatusHistoryResponse(
+                        h.getId(),
+                        h.getAppointment() != null ? h.getAppointment().getId() : null,
+                        h.getPreviousStatus(),
+                        h.getNewStatus(),
+                        h.getChangedAt(),
+                        h.getChangedBy(),
+                        h.getChangeReason()
+                ))
+                .toList();
+    }
+
     public void delete(Long id) {
         Appointment existing = getEntityById(id);
         appointmentDetailRepository.deleteAll(appointmentDetailRepository.findByAppointmentId(id));
+        appointmentNoteRepository.deleteAll(appointmentNoteRepository.findByAppointmentId(id));
         statusHistoryRepository.deleteAll(statusHistoryRepository.findByAppointmentId(id));
         appointmentRepository.delete(existing);
     }

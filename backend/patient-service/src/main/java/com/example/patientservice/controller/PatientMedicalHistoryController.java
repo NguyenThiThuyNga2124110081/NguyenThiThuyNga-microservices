@@ -1,6 +1,7 @@
 package com.example.patientservice.controller;
 
-import com.example.patientservice.entity.PatientMedicalHistory;
+import com.example.patientservice.dto.PatientMedicalHistoryRequest;
+import com.example.patientservice.dto.PatientMedicalHistoryResponse;
 import com.example.patientservice.service.PatientMedicalHistoryService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -20,24 +21,28 @@ public class PatientMedicalHistoryController {
     }
 
     @GetMapping
-    public ResponseEntity<List<PatientMedicalHistory>> getAll() {
+    public ResponseEntity<List<PatientMedicalHistoryResponse>> getAll() {
         return ResponseEntity.ok(patientMedicalHistoryService.getAll());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<PatientMedicalHistory> getById(@PathVariable Long id) {
+    public ResponseEntity<PatientMedicalHistoryResponse> getById(@PathVariable Long id) {
         return ResponseEntity.ok(patientMedicalHistoryService.getById(id));
     }
 
+    @GetMapping("/patient/{patientId}")
+    public ResponseEntity<List<PatientMedicalHistoryResponse>> getByPatientId(@PathVariable Long patientId) {
+        return ResponseEntity.ok(patientMedicalHistoryService.getByPatientId(patientId));
+    }
+
     @PostMapping
-    public ResponseEntity<PatientMedicalHistory> create(@Valid @RequestBody PatientMedicalHistory history) {
-        PatientMedicalHistory created = patientMedicalHistoryService.create(history);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    public ResponseEntity<PatientMedicalHistoryResponse> create(@Valid @RequestBody PatientMedicalHistoryRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(patientMedicalHistoryService.create(request));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<PatientMedicalHistory> update(@PathVariable Long id, @Valid @RequestBody PatientMedicalHistory history) {
-        return ResponseEntity.ok(patientMedicalHistoryService.update(id, history));
+    public ResponseEntity<PatientMedicalHistoryResponse> update(@PathVariable Long id, @Valid @RequestBody PatientMedicalHistoryRequest request) {
+        return ResponseEntity.ok(patientMedicalHistoryService.update(id, request));
     }
 
     @DeleteMapping("/{id}")
