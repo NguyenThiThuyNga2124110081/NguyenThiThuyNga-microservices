@@ -189,13 +189,18 @@ public class AppointmentService {
                 ? doctor.specialty()
                 : request.department();
 
-        // 3. Nếu có lịch trực (doctorScheduleId), kiểm tra lịch trống và giữ chỗ
+        // 3. Nếu có lịch trực (doctorScheduleId), kiểm tra lịch trống và chưa hết hạn
         if (request.doctorScheduleId() != null) {
             DoctorScheduleDTO schedule = doctorClient.getScheduleById(request.doctorScheduleId());
+            if (schedule.doctorId() != null && !schedule.doctorId().equals(request.doctorId())) {
+                throw new IllegalArgumentException("Ca trực #" + request.doctorScheduleId() + " không thuộc bác sĩ đã chọn");
+            }
+            if (schedule.workDate() != null && schedule.workDate().isBefore(java.time.LocalDate.now())) {
+                throw new IllegalArgumentException("Lịch khám ngày " + schedule.workDate() + " đã hết hạn, không thể đặt lịch");
+            }
             if (!"AVAILABLE".equalsIgnoreCase(schedule.status())) {
                 throw new IllegalArgumentException("Lịch khám của bác sĩ không khả dụng (Trạng thái: " + schedule.status() + ")");
             }
-            doctorClient.bookSlot(request.doctorScheduleId());
         }
 
         // 4. Khởi tạo tổng chi phí = phí khám bác sĩ + tổng phí các dịch vụ khám
@@ -243,7 +248,12 @@ public class AppointmentService {
             detailEntities.add(detail);
         }
 
-        // 6. Cập nhật tổng chi phí và lưu Appointment + AppointmentDetails + StatusHistory vào SQL Server
+        // 6. Chỉ giữ chỗ trên Doctor Service sau khi toàn bộ dữ liệu dịch vụ khám hợp lệ
+        if (request.doctorScheduleId() != null) {
+            doctorClient.bookSlot(request.doctorScheduleId());
+        }
+
+        // 7. Cập nhật tổng chi phí và lưu Appointment + AppointmentDetails + StatusHistory vào SQL Server
         appointment.setTotalFee(totalFee);
         Appointment savedAppointment = appointmentRepository.save(appointment);
         List<AppointmentDetail> savedDetails = appointmentDetailRepository.saveAll(detailEntities);

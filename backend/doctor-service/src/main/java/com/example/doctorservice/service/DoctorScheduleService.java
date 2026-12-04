@@ -119,6 +119,9 @@ public class DoctorScheduleService {
 
     public DoctorScheduleResponse bookSlot(Long scheduleId) {
         DoctorSchedule s = getEntityById(scheduleId);
+        if (s.getWorkDate() != null && s.getWorkDate().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("Lịch khám ngày " + s.getWorkDate() + " đã hết hạn, không thể đặt lịch");
+        }
         if (!"AVAILABLE".equalsIgnoreCase(s.getStatus())) {
             throw new IllegalArgumentException("Lịch khám này không còn khả dụng hoặc đã hết chỗ (Trạng thái: " + s.getStatus() + ")");
         }

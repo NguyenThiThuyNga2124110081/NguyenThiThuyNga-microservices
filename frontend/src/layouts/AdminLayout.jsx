@@ -1,40 +1,190 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import {
+  Activity,
+  ArrowLeft,
+  Bell,
+  CalendarCheck,
+  CalendarClock,
+  ClipboardList,
+  Contact,
+  FileText,
+  FolderKanban,
+  HeartPulse,
+  History,
+  LayoutDashboard,
+  Map,
+  Search,
+  Stethoscope,
+  Users
+} from "lucide-react";
+import { appointmentService } from "../services/appointmentService";
+import clinicFacilityImg from "../assets/images/clinic-waiting.jpg";
+import doctorDefaultImg from "../assets/images/doctor-default.jpg";
+import MedicareLogo from "../components/MedicareLogo";
 
 export default function AdminLayout() {
+  const navigate = useNavigate();
+  const [globalQuery, setGlobalQuery] = useState("");
+  const [pendingCount, setPendingCount] = useState(0);
+
+  useEffect(() => {
+    async function loadPending() {
+      try {
+        const list = await appointmentService.getAll();
+        setPendingCount(list.filter((a) => a.status === "PENDING").length);
+      } catch {
+        setPendingCount(0);
+      }
+    }
+    loadPending();
+  }, []);
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    if (!globalQuery.trim()) return;
+    navigate(`/admin/appointments?q=${encodeURIComponent(globalQuery.trim())}`);
+  };
+
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
-        <div className="admin-sidebar-title">MediCare Admin</div>
+        <div className="admin-brand">
+          <MedicareLogo size={38} darkText={false} />
+        </div>
+
         <NavLink to="/admin" end className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
-          Tổng quan (Dashboard)
+          <LayoutDashboard size={17} /> Dashboard
         </NavLink>
+
+        <div className="admin-nav-group-label">Hồ sơ Bệnh nhân</div>
         <NavLink to="/admin/patients" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
-          Quản lý Bệnh nhân
+          <Users size={17} /> Bệnh nhân
+        </NavLink>
+        <NavLink to="/admin/patient-contacts" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
+          <Contact size={17} /> Liên hệ &amp; Địa chỉ
+        </NavLink>
+        <NavLink to="/admin/medical-histories" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
+          <Activity size={17} /> Tiền sử bệnh lý
+        </NavLink>
+
+        <div className="admin-nav-group-label">Bác sĩ &amp; Chuyên khoa</div>
+        <NavLink to="/admin/specialties" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
+          <FolderKanban size={17} /> Chuyên khoa
         </NavLink>
         <NavLink to="/admin/doctors" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
-          Quản lý Bác sĩ
+          <Stethoscope size={17} /> Bác sĩ
         </NavLink>
         <NavLink to="/admin/schedules" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
-          Quản lý Ca trực
+          <CalendarClock size={17} /> Ca trực bác sĩ
         </NavLink>
         <NavLink to="/admin/services" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
-          Quản lý Dịch vụ khám
+          <ClipboardList size={17} /> Dịch vụ y tế
         </NavLink>
+
+        <div className="admin-nav-group-label">Lịch hẹn &amp; Nhật ký</div>
         <NavLink to="/admin/appointments" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
-          Quản lý Lịch hẹn
+          <CalendarCheck size={17} /> Lịch hẹn khám
         </NavLink>
-        <div style={{ marginTop: "auto", paddingTop: 20 }}>
-          <NavLink to="/" className="admin-nav-link" style={{ background: "#1e293b", textAlign: "center" }}>
-            &larr; Về trang Khách hàng
+        <NavLink to="/admin/appointment-details" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
+          <FileText size={17} /> Chi tiết dịch vụ hẹn
+        </NavLink>
+        <NavLink to="/admin/appointment-notes" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
+          <FileText size={17} /> Ghi chú lịch hẹn
+        </NavLink>
+        <NavLink to="/admin/status-histories" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
+          <History size={17} /> Lịch sử trạng thái
+        </NavLink>
+
+        <div className="admin-nav-group-label">Hệ thống</div>
+        <NavLink to="/admin/roadmap" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
+          <Map size={17} /> Lộ trình mở rộng
+        </NavLink>
+
+        <div style={{ marginTop: "auto", paddingTop: 16 }}>
+          <div style={{ borderRadius: 12, overflow: "hidden", marginBottom: 12, border: "1px solid rgba(255,255,255,0.12)", background: "#0F1E38" }}>
+            <img src={clinicFacilityImg} alt="Phòng khám MediCare" style={{ width: "100%", height: 92, objectFit: "cover", display: "block" }} />
+          </div>
+          <NavLink to="/" className="admin-nav-link" style={{ background: "rgba(255,255,255,0.08)", justifyContent: "center", color: "#FFFFFF" }}>
+            <ArrowLeft size={16} /> Về trang Khách hàng
           </NavLink>
         </div>
       </aside>
 
       <div className="admin-main">
         <div className="admin-topbar">
-          <h2 style={{ fontSize: "1.2rem" }}>Hệ thống Quản trị Phòng khám (Microservices)</h2>
-          <span className="badge badge-success">Backend Ports: 8081 / 8082 / 8083</span>
+          <div>
+            <h2 style={{ fontSize: "1.15rem", color: "#142B50" }}>Tổng quan quản trị MediCare</h2>
+            <p style={{ fontSize: "0.78rem", color: "#64748B" }}>
+              Quản lý bệnh nhân, bác sĩ, lịch hẹn và điều phối phòng khám đồng bộ
+            </p>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+            <form onSubmit={handleSearchSubmit} className="admin-search-box">
+              <Search size={16} color="#64748B" />
+              <input
+                placeholder="Tìm nhanh mã lịch, bác sĩ, khoa..."
+                value={globalQuery}
+                onChange={(e) => setGlobalQuery(e.target.value)}
+              />
+            </form>
+
+            <NavLink
+              to="/admin/appointments"
+              title="Lịch hẹn chờ xác nhận"
+              style={{
+                position: "relative",
+                width: 40,
+                height: 40,
+                borderRadius: 10,
+                background: "#F4F7FC",
+                border: "1px solid #E2E8F0",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "#142B50"
+              }}
+            >
+              <Bell size={18} />
+              {pendingCount > 0 && (
+                <span
+                  style={{
+                    position: "absolute",
+                    top: -5,
+                    right: -5,
+                    background: "#EF4444",
+                    color: "#FFFFFF",
+                    fontSize: "0.68rem",
+                    fontWeight: 700,
+                    minWidth: 18,
+                    height: 18,
+                    borderRadius: 999,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: "0 4px"
+                  }}
+                >
+                  {pendingCount}
+                </span>
+              )}
+            </NavLink>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 10, paddingLeft: 10, borderLeft: "1px solid #E2E8F0" }}>
+              <img
+                src={doctorDefaultImg}
+                alt="Admin"
+                style={{ width: 38, height: 38, borderRadius: "50%", objectFit: "cover", border: "2px solid #E8F3FF" }}
+              />
+              <div style={{ lineHeight: 1.25 }}>
+                <div style={{ fontSize: "0.86rem", fontWeight: 700, color: "#142B50" }}>Nguyễn Thị Thúy Nga</div>
+                <div style={{ fontSize: "0.74rem", color: "#64748B" }}>Quản trị viên</div>
+              </div>
+            </div>
+          </div>
         </div>
+
         <Outlet />
       </div>
     </div>

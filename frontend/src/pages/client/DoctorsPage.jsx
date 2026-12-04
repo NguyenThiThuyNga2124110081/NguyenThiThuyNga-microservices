@@ -1,97 +1,140 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { ChevronRight, Search } from "lucide-react";
 import { doctorService } from "../../services/doctorService";
-import { formatCurrency } from "../../components/ServiceCard";
+import DoctorCard from "../../components/DoctorCard";
+import LoadingSpinner from "../../components/LoadingSpinner";
+import ErrorState from "../../components/ErrorState";
+import EmptyState from "../../components/EmptyState";
+import Pagination from "../../components/Pagination";
+
+const PAGE_SIZE = 8;
 
 export default function DoctorsPage() {
+  const [searchParams] = useSearchParams();
   const [doctors, setDoctors] = useState([]);
-  const [schedules, setSchedules] = useState([]);
-  const [specialty, setSpecialty] = useState("");
+  const [specialties, setSpecialties] = useState([]);
+  const [search, setSearch] = useState("");
+  const [specialtyFilter, setSpecialtyFilter] = useState(searchParams.get("specialty") || "");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    async function load() {
-      try {
-        const [d, s] = await Promise.all([
-          doctorService.getAll(),
-          doctorService.getSchedules()
-        ]);
-        setDoctors(d);
-        setSchedules(s);
-      } catch {
-        setError("Không thể kết nối đến Doctor Service (cổng 8083).");
-      }
+  async function loadData() {
+    setLoading(true);
+    setError("");
+    try {
+      const [docData, specData] = await Promise.all([
+        doctorService.getAll(),
+        doctorService.getSpecialties()
+      ]);
+      setDoctors(docData);
+      setSpecialties(specData);
+    } catch {
+      setError("Không thể tải danh sách bác sĩ từ hệ thống.");
+    } finally {
+      setLoading(false);
     }
-    load();
+  }
+
+  useEffect(() => {
+    loadData();
   }, []);
 
-  const specialties = [...new Set(doctors.map((d) => d.specialty))];
-  const filteredDoctors = specialty
-    ? doctors.filter((d) => d.specialty === specialty)
-    : doctors;
+  useEffect(() => {
+    const paramSpec = searchParams.get("specialty");
+    if (paramSpec) setSpecialtyFilter(paramSpec);
+  }, [searchParams]);
+
+  const filtered = doctors.filter((doc) => {
+    const matchesName = doc.fullName?.toLowerCase().includes(search.toLowerCase());
+    const matchesSpec = !specialtyFilter || doc.specialty === specialtyFilter;
+    const matchesStatus =
+      statusFilter === "ALL" ||
+      (statusFilter === "ACTIVE" && doc.isActive) ||
+      (statusFilter === "INACTIVE" && !doc.isActive);
+    return matchesName && matchesSpec && matchesStatus;
+  });
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentDoctors = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
-    <div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18, flexWrap: "wrap", gap: 12 }}>
-        <h1 className="section-title" style={{ marginBottom: 0 }}>Danh sách Bác sĩ &amp; Lịch trực</h1>
-        <select
-          className="form-control"
-          style={{ width: 240 }}
-          value={specialty}
-          onChange={(e) => setSpecialty(e.target.value)}
-        >
-          <option value="">Tất cả chuyên khoa</option>
-          {specialties.map((sp) => (
-            <option key={sp} value={sp}>{sp}</option>
-          ))}
-        </select>
+    <div className="container" style={{ paddingTop: 28 }}>
+      <div className="breadcrumb">
+        <Link to="/">Trang chủ</Link>
+        <ChevronRight size={14} />
+        <span>Đội ngũ bác sĩ</span>
       </div>
 
-      {error && <div className="alert alert-error">{error}</div>}
+      <div className="section-header">
+        <div>
+          <h1 className="section-title">Đội ngũ Bác sĩ</h1>
+          <p className="section-subtitle">Tìm kiếm bác sĩ theo tên, chuyên khoa hoặc trạng thái làm việc</p>
+        </div>
+      </div>
 
-      <div className="grid-3">
-        {filteredDoctors.map((doc) => {
-          const docSchedules = schedules.filter((s) => s.doctorId === doc.id);
-          return (
-            <div key={doc.id} className="card" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}>
-              <div>
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                  <span className="badge badge-primary">{doc.specialty}</span>
-                  <span className={`badge ${doc.isActive ? "badge-success" : "badge-muted"}`}>
-                    {doc.isActive ? "Sẵn sàng" : "Tạm nghỉ"}
-                  </span>
-                </div>
-                <h3 style={{ fontSize: "1.1rem", marginBottom: 6 }}>{doc.fullName}</h3>
-                <p style={{ fontSize: "0.86rem", color: "#64748b", marginBottom: 8 }}>
-                  SĐT: {doc.phoneNumber} &bull; Email: {doc.email}
-                </p>
-                <div className="price-text" style={{ marginBottom: 10 }}>
-                  Phí khám: {formatCurrency(doc.consultationFee)}
-                </div>
-
-                <div style={{ fontSize: "0.84rem", background: "#f8fafc", padding: 10, borderRadius: 8 }}>
-                  <strong>Lịch trực sắp tới ({docSchedules.length}):</strong>
-                  {docSchedules.length === 0 ? (
-                    <div style={{ color: "#64748b" }}>Chưa có lịch trực</div>
-                  ) : (
-                    <ul style={{ paddingLeft: 16, marginTop: 4 }}>
-                      {docSchedules.slice(0, 3).map((s) => (
-                        <li key={s.id}>
-                          {s.workDate} ({s.shift}) - {s.bookedPatients}/{s.maxPatients} ({s.status})
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </div>
-
-              <Link to={`/booking?doctorId=${doc.id}`} className="btn btn-primary" style={{ width: "100%" }}>
-                Đặt lịch với bác sĩ này
-              </Link>
+      <div className="card" style={{ marginBottom: 24 }}>
+        <div className="grid-3">
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label">Tìm theo tên bác sĩ</label>
+            <div className="admin-search-box" style={{ minWidth: "unset", width: "100%" }}>
+              <Search size={16} color="#64748B" />
+              <input
+                type="text"
+                placeholder="Nhập tên bác sĩ..."
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              />
             </div>
-          );
-        })}
+          </div>
+
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label">Lọc theo chuyên khoa</label>
+            <select
+              className="form-control"
+              value={specialtyFilter}
+              onChange={(e) => { setSpecialtyFilter(e.target.value); setPage(1); }}
+            >
+              <option value="">Tất cả chuyên khoa</option>
+              {specialties.map((sp) => (
+                <option key={sp.id} value={sp.name}>{sp.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label">Trạng thái làm việc</label>
+            <select
+              className="form-control"
+              value={statusFilter}
+              onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
+            >
+              <option value="ALL">Tất cả</option>
+              <option value="ACTIVE">Đang làm việc</option>
+              <option value="INACTIVE">Tạm nghỉ</option>
+            </select>
+          </div>
+        </div>
       </div>
+
+      {loading ? (
+        <LoadingSpinner />
+      ) : error ? (
+        <ErrorState message={error} onRetry={loadData} />
+      ) : filtered.length === 0 ? (
+        <EmptyState title="Không tìm thấy bác sĩ" description="Không có bác sĩ nào phù hợp với điều kiện lọc hiện tại." />
+      ) : (
+        <>
+          <div className="grid-4">
+            {currentDoctors.map((doc) => (
+              <DoctorCard key={doc.id} doctor={doc} />
+            ))}
+          </div>
+          <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+        </>
+      )}
     </div>
   );
 }

@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
+import { CalendarClock, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { doctorService } from "../../services/doctorService";
 import { extractApiError } from "../../utils/errorHelper";
+import { formatDate } from "../../utils/formatters";
 import ErrorAlert from "../../components/ErrorAlert";
+import ConfirmModal from "../../components/ConfirmModal";
+import StatusBadge from "../../components/StatusBadge";
+import LoadingSpinner from "../../components/LoadingSpinner";
+import EmptyState from "../../components/EmptyState";
 
 function getTodayDate() {
   return new Date().toISOString().slice(0, 10);
@@ -21,13 +27,17 @@ const emptyForm = {
 export default function SchedulesPage() {
   const [schedules, setSchedules] = useState([]);
   const [doctors, setDoctors] = useState([]);
+  const [search, setSearch] = useState("");
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [successMsg, setSuccessMsg] = useState("");
 
   async function loadAll() {
+    setLoading(true);
     try {
       const [sch, doc] = await Promise.all([
         doctorService.getSchedules(),
@@ -40,6 +50,8 @@ export default function SchedulesPage() {
       }
     } catch (err) {
       setErrorMessage(extractApiError(err, "Không thể tải dữ liệu ca trực.").message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -100,28 +112,53 @@ export default function SchedulesPage() {
     setErrorMessage("");
     setFieldErrors({});
     setSuccessMsg("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm(`Xác nhận xóa ca trực #${id}?`)) return;
+  const handleConfirmDelete = async () => {
+    if (!deleteTargetId) return;
     try {
-      await doctorService.deleteSchedule(id);
-      setSuccessMsg(`Đã xóa ca trực #${id}.`);
+      await doctorService.deleteSchedule(deleteTargetId);
+      setSuccessMsg(`Đã xóa ca trực #${deleteTargetId}.`);
+      setDeleteTargetId(null);
       await loadAll();
     } catch (err) {
+      setDeleteTargetId(null);
       setErrorMessage(extractApiError(err, "Không thể xóa ca trực.").message);
     }
   };
 
+  const filteredSchedules = schedules.filter((s) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    const docName = (doctorNameMap[s.doctorId] || "").toLowerCase();
+    return (
+      docName.includes(q) ||
+      s.workDate?.includes(q) ||
+      s.roomNumber?.toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div>
-      <h1 className="section-title">Quản lý Ca trực &amp; Lịch khám Bác sĩ (Doctor Service)</h1>
+      <div style={{ marginBottom: 18 }}>
+        <h1 className="section-title" style={{ marginBottom: 4 }}>Quản lý Ca trực Bác sĩ</h1>
+        <p className="section-subtitle" style={{ marginBottom: 0 }}>
+          Phân công lịch làm việc, giới hạn lượt tiếp nhận và phòng khám cho từng bác sĩ.
+        </p>
+      </div>
 
       <ErrorAlert errorMessage={errorMessage} fieldErrors={fieldErrors} />
       {successMsg && <div className="alert alert-success">{successMsg}</div>}
 
       <div className="card" style={{ marginBottom: 24 }}>
-        <h3 style={{ marginBottom: 14 }}>{editingId ? `Cập nhật Ca trực #${editingId}` : "Thêm Ca trực mới"}</h3>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
+          <CalendarClock size={18} color="#2563EB" />
+          <h3 style={{ fontSize: "1.06rem", color: "#142B50" }}>
+            {editingId ? `Cập nhật Ca trực #${editingId}` : "Phân công Ca trực mới"}
+          </h3>
+        </div>
+
         <form onSubmit={handleSubmit}>
           <div className="grid-3">
             <div className="form-group">
@@ -131,14 +168,15 @@ export default function SchedulesPage() {
                 value={form.doctorId}
                 onChange={(e) => setForm({ ...form, doctorId: e.target.value })}
               >
-                <option value="">-- Chọn bác sĩ --</option>
                 {doctors.map((d) => (
-                  <option key={d.id} value={d.id}>{d.fullName} ({d.specialty})</option>
+                  <option key={d.id} value={d.id}>
+                    {d.fullName} ({d.specialty})
+                  </option>
                 ))}
               </select>
             </div>
             <div className="form-group">
-              <label className="form-label">Ngày làm việc *</label>
+              <label className="form-label">Ngày trực *</label>
               <input
                 type="date"
                 className="form-control"
@@ -147,7 +185,7 @@ export default function SchedulesPage() {
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Ca trực</label>
+              <label className="form-label">Ca làm việc *</label>
               <select
                 className="form-control"
                 value={form.shift}
@@ -159,7 +197,7 @@ export default function SchedulesPage() {
               </select>
             </div>
             <div className="form-group">
-              <label className="form-label">Giờ bắt đầu</label>
+              <label className="form-label">Giờ bắt đầu *</label>
               <input
                 type="time"
                 className="form-control"
@@ -168,7 +206,7 @@ export default function SchedulesPage() {
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Giờ kết thúc</label>
+              <label className="form-label">Giờ kết thúc *</label>
               <input
                 type="time"
                 className="form-control"
@@ -177,103 +215,129 @@ export default function SchedulesPage() {
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Số BN tối đa</label>
+              <label className="form-label">Số bệnh nhân tối đa *</label>
               <input
                 type="number"
+                min={1}
                 className="form-control"
                 value={form.maxPatients}
                 onChange={(e) => setForm({ ...form, maxPatients: e.target.value })}
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Phòng khám</label>
+              <label className="form-label">Phòng khám *</label>
               <input
-                type="text"
                 className="form-control"
                 value={form.roomNumber}
                 onChange={(e) => setForm({ ...form, roomNumber: e.target.value })}
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Trạng thái</label>
+              <label className="form-label">Trạng thái ca trực</label>
               <select
                 className="form-control"
                 value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value })}
               >
-                <option value="AVAILABLE">AVAILABLE</option>
-                <option value="FULL">FULL</option>
-                <option value="CANCELLED">CANCELLED</option>
+                <option value="AVAILABLE">Còn lịch (AVAILABLE)</option>
+                <option value="FULL">Đã đầy (FULL)</option>
+                <option value="CANCELLED">Đã hủy (CANCELLED)</option>
               </select>
             </div>
           </div>
 
           <div style={{ display: "flex", gap: 10 }}>
             <button type="submit" className="btn btn-primary">
-              {editingId ? "Lưu thay đổi" : "+ Tạo ca trực"}
+              <Plus size={16} /> {editingId ? "Lưu cập nhật" : "Thêm ca trực"}
             </button>
             {editingId && (
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="btn btn-outline"
                 onClick={() => {
                   setEditingId(null);
                   setForm({ ...emptyForm, doctorId: doctors[0] ? String(doctors[0].id) : "" });
-                  setFieldErrors({});
-                  setErrorMessage("");
                 }}
               >
-                Hủy sửa
+                Hủy chỉnh sửa
               </button>
             )}
           </div>
         </form>
       </div>
 
-      <div className="card table-wrap">
-        <h3 style={{ marginBottom: 14 }}>Danh sách Ca trực ({schedules.length})</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Bác sĩ</th>
-              <th>Ngày</th>
-              <th>Ca</th>
-              <th>Giờ</th>
-              <th>Phòng</th>
-              <th>Đã đặt / Tối đa</th>
-              <th>Trạng thái</th>
-              <th>Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {schedules.map((s) => (
-              <tr key={s.id}>
-                <td>#{s.id}</td>
-                <td><strong>{doctorNameMap[s.doctorId] || `BS #${s.doctorId}`}</strong></td>
-                <td>{s.workDate}</td>
-                <td>{s.shift}</td>
-                <td>{s.startTime} - {s.endTime}</td>
-                <td>{s.roomNumber}</td>
-                <td>{s.bookedPatients} / {s.maxPatients}</td>
-                <td>
-                  <span className={`badge ${s.status === "AVAILABLE" ? "badge-success" : s.status === "FULL" ? "badge-warning" : "badge-danger"}`}>
-                    {s.status}
-                  </span>
-                </td>
-                <td style={{ display: "flex", gap: 6 }}>
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleEdit(s)}>
-                    Sửa
-                  </button>
-                  <button type="button" className="btn btn-danger btn-sm" onClick={() => handleDelete(s.id)}>
-                    Xóa
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 14 }}>
+          <h3 style={{ fontSize: "1.05rem", color: "#142B50" }}>
+            Danh sách Ca trực ({filteredSchedules.length})
+          </h3>
+          <div className="admin-search-box" style={{ minWidth: 260 }}>
+            <Search size={16} color="#64748B" />
+            <input
+              placeholder="Tìm bác sĩ, ngày trực, phòng..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {loading ? (
+          <LoadingSpinner />
+        ) : filteredSchedules.length === 0 ? (
+          <EmptyState title="Không tìm thấy ca trực phù hợp" />
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Bác sĩ</th>
+                  <th>Ngày trực</th>
+                  <th>Ca</th>
+                  <th>Khung giờ</th>
+                  <th>Phòng</th>
+                  <th>Đã đặt / Tối đa</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredSchedules.map((s) => (
+                  <tr key={s.id}>
+                    <td style={{ fontWeight: 700, color: "#142B50" }}>#{s.id}</td>
+                    <td style={{ fontWeight: 600 }}>{doctorNameMap[s.doctorId] || `BS #${s.doctorId}`}</td>
+                    <td>{formatDate(s.workDate)}</td>
+                    <td>{s.shift}</td>
+                    <td>{s.startTime?.slice(0, 5)} – {s.endTime?.slice(0, 5)}</td>
+                    <td>{s.roomNumber}</td>
+                    <td>{s.bookedCount || 0} / {s.maxPatients}</td>
+                    <td><StatusBadge status={s.status} /></td>
+                    <td>
+                      <div style={{ display: "flex", gap: 6 }}>
+                        <button type="button" className="btn btn-pastel btn-sm" onClick={() => handleEdit(s)}>
+                          <Pencil size={14} /> Sửa
+                        </button>
+                        <button type="button" className="btn btn-danger btn-sm" onClick={() => setDeleteTargetId(s.id)}>
+                          <Trash2 size={14} /> Xóa
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
+
+      <ConfirmModal
+        open={Boolean(deleteTargetId)}
+        title="Xác nhận xóa ca trực"
+        message={`Bạn có chắc muốn xóa ca trực #${deleteTargetId}?`}
+        confirmText="Xóa ca trực"
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTargetId(null)}
+      />
     </div>
   );
 }

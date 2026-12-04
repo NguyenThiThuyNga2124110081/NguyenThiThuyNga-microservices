@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
+import { Eye, Pencil, Plus, Search, Trash2, Users } from "lucide-react";
 import { patientService } from "../../services/patientService";
 import { extractApiError } from "../../utils/errorHelper";
+import { formatDate } from "../../utils/formatters";
 import ErrorAlert from "../../components/ErrorAlert";
+import ConfirmModal from "../../components/ConfirmModal";
+import LoadingSpinner from "../../components/LoadingSpinner";
+import EmptyState from "../../components/EmptyState";
 
 const emptyForm = {
   fullName: "",
@@ -19,17 +24,21 @@ export default function PatientsPage() {
   const [editingId, setEditingId] = useState(null);
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [subDetails, setSubDetails] = useState({ addresses: [], contacts: [], histories: [] });
+  const [loading, setLoading] = useState(true);
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [successMsg, setSuccessMsg] = useState("");
 
   async function loadPatients() {
+    setLoading(true);
     try {
       const data = await patientService.getAll();
       setPatients(data);
     } catch (err) {
-      const parsed = extractApiError(err, "Không thể tải danh sách bệnh nhân.");
-      setErrorMessage(parsed.message);
+      setErrorMessage(extractApiError(err, "Không thể tải danh sách bệnh nhân.").message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -74,20 +83,22 @@ export default function PatientsPage() {
     setErrorMessage("");
     setFieldErrors({});
     setSuccessMsg("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa bệnh nhân #${id}?`)) return;
+  const handleConfirmDelete = async () => {
+    if (!deleteTargetId) return;
     setErrorMessage("");
     setSuccessMsg("");
     try {
-      await patientService.remove(id);
-      setSuccessMsg(`Đã xóa bệnh nhân #${id}.`);
-      if (selectedPatient?.id === id) setSelectedPatient(null);
+      await patientService.remove(deleteTargetId);
+      setSuccessMsg(`Đã xóa bệnh nhân #${deleteTargetId}.`);
+      if (selectedPatient?.id === deleteTargetId) setSelectedPatient(null);
+      setDeleteTargetId(null);
       await loadPatients();
     } catch (err) {
-      const parsed = extractApiError(err, "Không thể xóa bệnh nhân.");
-      setErrorMessage(parsed.message);
+      setDeleteTargetId(null);
+      setErrorMessage(extractApiError(err, "Không thể xóa bệnh nhân.").message);
     }
   };
 
@@ -105,32 +116,48 @@ export default function PatientsPage() {
     }
   };
 
-  const filtered = patients.filter(
-    (p) =>
-      p.fullName?.toLowerCase().includes(search.toLowerCase()) ||
-      p.phoneNumber?.includes(search) ||
-      p.identityCardNumber?.includes(search)
-  );
+  const filteredPatients = patients.filter((p) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(p.id).includes(q) ||
+      p.fullName?.toLowerCase().includes(q) ||
+      p.phoneNumber?.toLowerCase().includes(q) ||
+      p.identityCardNumber?.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div>
-      <h1 className="section-title">Quản lý Bệnh nhân (Patient Service - MySQL)</h1>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18, flexWrap: "wrap", gap: 12 }}>
+        <div>
+          <h1 className="section-title" style={{ marginBottom: 4 }}>Quản lý Bệnh nhân</h1>
+          <p className="section-subtitle" style={{ marginBottom: 0 }}>
+            Thêm mới, chỉnh sửa, tra cứu và xem chi tiết hồ sơ bệnh nhân ({patients.length} hồ sơ).
+          </p>
+        </div>
+      </div>
 
       <ErrorAlert errorMessage={errorMessage} fieldErrors={fieldErrors} />
       {successMsg && <div className="alert alert-success">{successMsg}</div>}
 
       <div className="card" style={{ marginBottom: 24 }}>
-        <h3 style={{ marginBottom: 14 }}>{editingId ? `Cập nhật Bệnh nhân #${editingId}` : "Thêm Bệnh nhân mới"}</h3>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
+          <Users size={18} color="#2563EB" />
+          <h3 style={{ fontSize: "1.06rem", color: "#142B50" }}>
+            {editingId ? `Cập nhật Bệnh nhân #${editingId}` : "Thêm Bệnh nhân mới"}
+          </h3>
+        </div>
+
         <form onSubmit={handleSubmit}>
           <div className="grid-3">
             <div className="form-group">
               <label className="form-label">Họ và tên *</label>
               <input
-                type="text"
                 className="form-control"
                 value={form.fullName}
                 onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                placeholder="Nguyễn Văn An"
+                placeholder="Nguyễn Văn A"
               />
             </div>
             <div className="form-group">
@@ -155,19 +182,17 @@ export default function PatientsPage() {
               </select>
             </div>
             <div className="form-group">
-              <label className="form-label">Số CCCD/CMND *</label>
+              <label className="form-label">Số CCCD (9–12 chữ số) *</label>
               <input
-                type="text"
                 className="form-control"
                 value={form.identityCardNumber}
                 onChange={(e) => setForm({ ...form, identityCardNumber: e.target.value })}
-                placeholder="079202001234"
+                placeholder="079200001234"
               />
             </div>
             <div className="form-group">
               <label className="form-label">Số điện thoại *</label>
               <input
-                type="text"
                 className="form-control"
                 value={form.phoneNumber}
                 onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })}
@@ -181,118 +206,162 @@ export default function PatientsPage() {
                 className="form-control"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                placeholder="benhnhan@gmail.com"
+                placeholder="example@gmail.com"
               />
             </div>
           </div>
 
           <div style={{ display: "flex", gap: 10 }}>
             <button type="submit" className="btn btn-primary">
-              {editingId ? "Lưu thay đổi" : "+ Thêm bệnh nhân"}
+              <Plus size={16} /> {editingId ? "Lưu cập nhật" : "Thêm bệnh nhân"}
             </button>
             {editingId && (
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="btn btn-outline"
                 onClick={() => {
                   setEditingId(null);
                   setForm(emptyForm);
                   setFieldErrors({});
-                  setErrorMessage("");
                 }}
               >
-                Hủy sửa
+                Hủy chỉnh sửa
               </button>
             )}
           </div>
         </form>
       </div>
 
-      <div className="card">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, gap: 12, flexWrap: "wrap" }}>
-          <h3>Danh sách Bệnh nhân ({filtered.length})</h3>
-          <input
-            type="text"
-            className="form-control"
-            style={{ width: 280 }}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm theo tên, CCCD hoặc SĐT..."
-          />
+      <div className="card" style={{ marginBottom: 24 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
+          <h3 style={{ fontSize: "1.05rem", color: "#142B50" }}>
+            Danh sách Bệnh nhân ({filteredPatients.length})
+          </h3>
+          <div className="admin-search-box" style={{ minWidth: 280 }}>
+            <Search size={16} color="#64748B" />
+            <input
+              placeholder="Tìm theo họ tên, SĐT, CCCD..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
         </div>
 
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Họ và tên</th>
-                <th>Ngày sinh</th>
-                <th>Giới tính</th>
-                <th>CCCD</th>
-                <th>Số điện thoại</th>
-                <th>Email</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((p) => (
-                <tr key={p.id}>
-                  <td>#{p.id}</td>
-                  <td><strong>{p.fullName}</strong></td>
-                  <td>{p.dateOfBirth}</td>
-                  <td>{p.gender}</td>
-                  <td>{p.identityCardNumber}</td>
-                  <td>{p.phoneNumber}</td>
-                  <td>{p.email || "-"}</td>
-                  <td style={{ display: "flex", gap: 6 }}>
-                    <button type="button" className="btn btn-outline btn-sm" onClick={() => handleViewDetail(p)}>
-                      Hồ sơ
-                    </button>
-                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleEdit(p)}>
-                      Sửa
-                    </button>
-                    <button type="button" className="btn btn-danger btn-sm" onClick={() => handleDelete(p.id)}>
-                      Xóa
-                    </button>
-                  </td>
+        {loading ? (
+          <LoadingSpinner />
+        ) : filteredPatients.length === 0 ? (
+          <EmptyState title="Không tìm thấy bệnh nhân phù hợp" />
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Họ và tên</th>
+                  <th>Ngày sinh</th>
+                  <th>Giới tính</th>
+                  <th>CCCD</th>
+                  <th>Số điện thoại</th>
+                  <th>Email</th>
+                  <th>Thao tác</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {filteredPatients.map((p) => (
+                  <tr key={p.id}>
+                    <td style={{ fontWeight: 700, color: "#142B50" }}>#{p.id}</td>
+                    <td style={{ fontWeight: 600 }}>{p.fullName}</td>
+                    <td>{formatDate(p.dateOfBirth)}</td>
+                    <td>{p.gender}</td>
+                    <td>{p.identityCardNumber}</td>
+                    <td>{p.phoneNumber}</td>
+                    <td>{p.email || "—"}</td>
+                    <td>
+                      <div style={{ display: "flex", gap: 6 }}>
+                        <button type="button" className="btn btn-outline btn-sm" onClick={() => handleViewDetail(p)}>
+                          <Eye size={14} /> Xem
+                        </button>
+                        <button type="button" className="btn btn-pastel btn-sm" onClick={() => handleEdit(p)}>
+                          <Pencil size={14} /> Sửa
+                        </button>
+                        <button type="button" className="btn btn-danger btn-sm" onClick={() => setDeleteTargetId(p.id)}>
+                          <Trash2 size={14} /> Xóa
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {selectedPatient && (
-        <div className="card" style={{ marginTop: 20 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-            <h3>Hồ sơ Chi tiết: {selectedPatient.fullName} (#{selectedPatient.id})</h3>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSelectedPatient(null)}>
+        <div className="card" style={{ borderColor: "#93C5FD" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+            <h3 style={{ fontSize: "1.08rem", color: "#142B50" }}>
+              Hồ sơ chi tiết: {selectedPatient.fullName} (#{selectedPatient.id})
+            </h3>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setSelectedPatient(null)}>
               Đóng
             </button>
           </div>
           <div className="grid-3">
-            <div>
-              <h4 style={{ marginBottom: 6, color: "#0f766e" }}>Địa chỉ ({subDetails.addresses.length})</h4>
-              {subDetails.addresses.length === 0 ? <p>Chưa có</p> : subDetails.addresses.map((a) => (
-                <p key={a.id}>{a.addressLine}, {a.ward}, {a.district}, {a.city}</p>
-              ))}
+            <div style={{ padding: 14, borderRadius: 12, background: "#F8FAFC" }}>
+              <h4 style={{ fontSize: "0.92rem", color: "#142B50", marginBottom: 8 }}>
+                Địa chỉ ({subDetails.addresses.length})
+              </h4>
+              {subDetails.addresses.length === 0 ? (
+                <p style={{ fontSize: "0.84rem", color: "#64748B" }}>Chưa có dữ liệu địa chỉ.</p>
+              ) : (
+                subDetails.addresses.map((a) => (
+                  <p key={a.id} style={{ fontSize: "0.85rem", marginBottom: 6 }}>
+                    • {a.addressLine}, {a.ward}, {a.district}, {a.city}
+                  </p>
+                ))
+              )}
             </div>
-            <div>
-              <h4 style={{ marginBottom: 6, color: "#0f766e" }}>Người liên hệ ({subDetails.contacts.length})</h4>
-              {subDetails.contacts.length === 0 ? <p>Chưa có</p> : subDetails.contacts.map((c) => (
-                <p key={c.id}>{c.contactName} ({c.relationship}) - {c.phoneNumber}</p>
-              ))}
+            <div style={{ padding: 14, borderRadius: 12, background: "#F8FAFC" }}>
+              <h4 style={{ fontSize: "0.92rem", color: "#142B50", marginBottom: 8 }}>
+                Liên hệ khẩn cấp ({subDetails.contacts.length})
+              </h4>
+              {subDetails.contacts.length === 0 ? (
+                <p style={{ fontSize: "0.84rem", color: "#64748B" }}>Chưa có dữ liệu người liên hệ.</p>
+              ) : (
+                subDetails.contacts.map((c) => (
+                  <p key={c.id} style={{ fontSize: "0.85rem", marginBottom: 6 }}>
+                    • {c.contactName} ({c.relationship}) – {c.phoneNumber}
+                  </p>
+                ))
+              )}
             </div>
-            <div>
-              <h4 style={{ marginBottom: 6, color: "#0f766e" }}>Tiền sử bệnh ({subDetails.histories.length})</h4>
-              {subDetails.histories.length === 0 ? <p>Chưa có</p> : subDetails.histories.map((h) => (
-                <p key={h.id}><strong>{h.conditionName}:</strong> {h.notes || h.treatment || "-"}</p>
-              ))}
+            <div style={{ padding: 14, borderRadius: 12, background: "#F8FAFC" }}>
+              <h4 style={{ fontSize: "0.92rem", color: "#142B50", marginBottom: 8 }}>
+                Tiền sử bệnh ({subDetails.histories.length})
+              </h4>
+              {subDetails.histories.length === 0 ? (
+                <p style={{ fontSize: "0.84rem", color: "#64748B" }}>Chưa ghi nhận tiền sử bệnh.</p>
+              ) : (
+                subDetails.histories.map((h) => (
+                  <p key={h.id} style={{ fontSize: "0.85rem", marginBottom: 6 }}>
+                    • <strong>{h.conditionName}</strong>: {h.treatment || "Theo dõi định kỳ"}
+                  </p>
+                ))
+              )}
             </div>
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(deleteTargetId)}
+        title="Xóa hồ sơ bệnh nhân"
+        message={`Bạn có chắc muốn xóa bệnh nhân #${deleteTargetId}? Dữ liệu đã xóa sẽ không thể khôi phục.`}
+        confirmText="Xóa hồ sơ"
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTargetId(null)}
+      />
     </div>
   );
 }

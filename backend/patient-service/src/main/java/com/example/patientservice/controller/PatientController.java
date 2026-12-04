@@ -30,6 +30,13 @@ public class PatientController {
         return ResponseEntity.ok(patientService.getById(id));
     }
 
+    @GetMapping("/lookup")
+    public ResponseEntity<List<PatientResponse>> lookup(
+            @RequestParam(required = false) String phoneNumber,
+            @RequestParam(required = false) String identityCardNumber) {
+        return ResponseEntity.ok(patientService.lookupByPhoneOrIdentity(phoneNumber, identityCardNumber));
+    }
+
     @PostMapping
     public ResponseEntity<PatientResponse> create(@Valid @RequestBody PatientRequest request) {
         PatientResponse created = patientService.create(request);

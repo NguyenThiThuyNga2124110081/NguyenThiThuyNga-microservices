@@ -50,6 +50,22 @@ public class PatientService {
     }
 
     @Transactional(readOnly = true)
+    public List<PatientResponse> lookupByPhoneOrIdentity(String phoneNumber, String identityCardNumber) {
+        if (identityCardNumber != null && !identityCardNumber.isBlank()) {
+            return patientRepository.findByIdentityCardNumber(identityCardNumber.trim())
+                    .map(p -> List.of(toResponse(p)))
+                    .orElse(List.of());
+        }
+        if (phoneNumber != null && !phoneNumber.isBlank()) {
+            return patientRepository.findByPhoneNumber(phoneNumber.trim())
+                    .stream()
+                    .map(this::toResponse)
+                    .toList();
+        }
+        return List.of();
+    }
+
+    @Transactional(readOnly = true)
     public Patient getEntityById(Long id) {
         return patientRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bệnh nhân với ID: " + id));

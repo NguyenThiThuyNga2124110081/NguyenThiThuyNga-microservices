@@ -1,46 +1,29 @@
 import { appointmentApi } from "./api";
 
 export const appointmentService = {
-  getAll: async () => {
-    const response = await appointmentApi.get("/appointments");
-    return response.data;
-  },
-  getById: async (id) => {
-    const response = await appointmentApi.get(`/appointments/${id}`);
-    return response.data;
-  },
-  getByPatientId: async (patientId) => {
-    const response = await appointmentApi.get(`/appointments/patient/${patientId}`);
-    return response.data;
-  },
-  getFullDetails: async (id) => {
-    const response = await appointmentApi.get(`/appointments/${id}/full-details`);
-    return response.data;
-  },
-  create: async (data) => {
-    const response = await appointmentApi.post("/appointments", data);
-    return response.data;
-  },
-  updateStatus: async (id, data) => {
-    const response = await appointmentApi.patch(`/appointments/${id}/status`, data);
-    return response.data;
-  },
-  getStatusHistories: async (id) => {
-    const response = await appointmentApi.get(`/appointments/${id}/status-histories`);
-    return response.data;
-  },
-  remove: async (id) => {
-    await appointmentApi.delete(`/appointments/${id}`);
-  },
-  getNotesByAppointment: async (appointmentId) => {
-    const response = await appointmentApi.get(`/appointment-notes/appointment/${appointmentId}`);
-    return response.data;
-  },
-  createNote: async (data) => {
-    const response = await appointmentApi.post("/appointment-notes", data);
-    return response.data;
-  },
-  deleteNote: async (id) => {
-    await appointmentApi.delete(`/appointment-notes/${id}`);
-  }
+  getAll: async () => (await appointmentApi.get("/appointments")).data,
+  getById: async (id) => (await appointmentApi.get(`/appointments/${id}`)).data,
+  getByPatientId: async (patientId) => (await appointmentApi.get(`/appointments/patient/${patientId}`)).data,
+  getFullDetails: async (id) => (await appointmentApi.get(`/appointments/${id}/full-details`)).data,
+  create: async (data) => (await appointmentApi.post("/appointments", data)).data,
+  updateStatus: async (id, data) => (await appointmentApi.patch(`/appointments/${id}/status`, data)).data,
+  remove: async (id) => { await appointmentApi.delete(`/appointments/${id}`); },
+
+  // Appointment Details
+  getAllDetails: async () => (await appointmentApi.get("/appointment-details")).data,
+  getDetailsByAppointment: async (appointmentId) => (await appointmentApi.get(`/appointment-details/appointment/${appointmentId}`)).data,
+  createDetail: async (data) => (await appointmentApi.post("/appointment-details", data)).data,
+  updateDetail: async (id, data) => (await appointmentApi.put(`/appointment-details/${id}`, data)).data,
+  deleteDetail: async (id) => { await appointmentApi.delete(`/appointment-details/${id}`); },
+
+  // Appointment Notes
+  getAllNotes: async () => (await appointmentApi.get("/appointment-notes")).data,
+  getNotesByAppointment: async (appointmentId) => (await appointmentApi.get(`/appointment-notes/appointment/${appointmentId}`)).data,
+  createNote: async (data) => (await appointmentApi.post("/appointment-notes", data)).data,
+  updateNote: async (id, data) => (await appointmentApi.put(`/appointment-notes/${id}`, data)).data,
+  deleteNote: async (id) => { await appointmentApi.delete(`/appointment-notes/${id}`); },
+
+  // Status Histories
+  getAllStatusHistories: async () => (await appointmentApi.get("/appointment-status-histories")).data,
+  getStatusHistories: async (id) => (await appointmentApi.get(`/appointments/${id}/status-histories`)).data
 };
