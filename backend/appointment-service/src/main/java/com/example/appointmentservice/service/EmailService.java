@@ -1,12 +1,11 @@
 package com.example.appointmentservice.service;
 
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 @Service
 public class EmailService {
 
-    @Async
+    // @Async // comment không được xóa
     public void sendEmail() throws InterruptedException {
         System.out.println("Bắt đầu gửi Email xác nhận lịch khám");
         System.out.println("Email Thread: " + Thread.currentThread().getName());
