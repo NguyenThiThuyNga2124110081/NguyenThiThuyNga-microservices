@@ -23,7 +23,7 @@ export default function PatientsPage() {
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [selectedPatient, setSelectedPatient] = useState(null);
-  const [subDetails, setSubDetails] = useState({ addresses: [], contacts: [], histories: [] });
+  const [subDetails, setSubDetails] = useState({ addresses: [], contacts: [], histories: [], appointmentHistories: [] });
   const [loading, setLoading] = useState(true);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
   const [errorMessage, setErrorMessage] = useState("");
@@ -105,14 +105,15 @@ export default function PatientsPage() {
   const handleViewDetail = async (p) => {
     setSelectedPatient(p);
     try {
-      const [addresses, contacts, histories] = await Promise.all([
+      const [addresses, contacts, histories, appointmentHistories] = await Promise.all([
         patientService.getAddressesByPatient(p.id),
         patientService.getContactsByPatient(p.id),
-        patientService.getMedicalHistoriesByPatient(p.id)
+        patientService.getMedicalHistoriesByPatient(p.id),
+        patientService.getAppointmentHistoriesByPatient(p.id).catch(() => [])
       ]);
-      setSubDetails({ addresses, contacts, histories });
+      setSubDetails({ addresses, contacts, histories, appointmentHistories });
     } catch {
-      setSubDetails({ addresses: [], contacts: [], histories: [] });
+      setSubDetails({ addresses: [], contacts: [], histories: [], appointmentHistories: [] });
     }
   };
 
@@ -350,6 +351,25 @@ export default function PatientsPage() {
                 ))
               )}
             </div>
+          </div>
+
+          <div style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "#EFF6FF", border: "1px solid #BFDBFE" }}>
+            <h4 style={{ fontSize: "0.94rem", color: "#142B50", marginBottom: 8 }}>
+              Lịch sử đặt lịch khám đồng bộ qua RabbitMQ ({subDetails.appointmentHistories?.length || 0})
+            </h4>
+            {!subDetails.appointmentHistories || subDetails.appointmentHistories.length === 0 ? (
+              <p style={{ fontSize: "0.84rem", color: "#64748B" }}>
+                Chưa có sự kiện đặt lịch nào được ghi nhận tại Patient Service.
+              </p>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {subDetails.appointmentHistories.map((ah) => (
+                  <div key={ah.id} style={{ fontSize: "0.85rem", color: "#1E293B" }}>
+                    • Lịch hẹn <strong>#{ah.appointmentId}</strong> – {ah.doctorName} ({ah.department}) | Trạng thái: <strong>{ah.status}</strong> | Sự kiện: <code>{ah.eventType}</code>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

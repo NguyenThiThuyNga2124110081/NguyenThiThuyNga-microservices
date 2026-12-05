@@ -7,6 +7,7 @@ import com.example.appointmentservice.entity.Appointment;
 import com.example.appointmentservice.entity.AppointmentDetail;
 import com.example.appointmentservice.entity.AppointmentStatusHistory;
 import com.example.appointmentservice.exception.ResourceNotFoundException;
+import com.example.appointmentservice.messaging.AppointmentHistoryProducer;
 import com.example.appointmentservice.repository.AppointmentDetailRepository;
 import com.example.appointmentservice.repository.AppointmentNoteRepository;
 import com.example.appointmentservice.repository.AppointmentRepository;
@@ -28,19 +29,22 @@ public class AppointmentService {
     private final AppointmentStatusHistoryRepository statusHistoryRepository;
     private final PatientClient patientClient;
     private final DoctorClient doctorClient;
+    private final AppointmentHistoryProducer appointmentHistoryProducer;
 
     public AppointmentService(AppointmentRepository appointmentRepository,
                               AppointmentDetailRepository appointmentDetailRepository,
                               AppointmentNoteRepository appointmentNoteRepository,
                               AppointmentStatusHistoryRepository statusHistoryRepository,
                               PatientClient patientClient,
-                              DoctorClient doctorClient) {
+                              DoctorClient doctorClient,
+                              AppointmentHistoryProducer appointmentHistoryProducer) {
         this.appointmentRepository = appointmentRepository;
         this.appointmentDetailRepository = appointmentDetailRepository;
         this.appointmentNoteRepository = appointmentNoteRepository;
         this.statusHistoryRepository = statusHistoryRepository;
         this.patientClient = patientClient;
         this.doctorClient = doctorClient;
+        this.appointmentHistoryProducer = appointmentHistoryProducer;
     }
 
     private AppointmentDetailResponse toDetailResponse(AppointmentDetail d) {
@@ -269,7 +273,22 @@ public class AppointmentService {
         );
         statusHistoryRepository.save(history);
 
-        // 7. Chuyển đổi sang AppointmentResponse và trả về
+        // 8. Giao tiếp bất đồng bộ (Lab 04 - Câu D): Gửi sự kiện sang Patient Service ghi nhận lịch sử đặt lịch khám
+        appointmentHistoryProducer.sendAppointmentHistoryEvent(new AppointmentHistoryEvent(
+                savedAppointment.getId(),
+                savedAppointment.getPatientId(),
+                savedAppointment.getDoctorId(),
+                savedAppointment.getDoctorName(),
+                savedAppointment.getDepartment(),
+                savedAppointment.getAppointmentDateTime(),
+                savedAppointment.getStatus(),
+                savedAppointment.getTotalFee(),
+                savedAppointment.getReason(),
+                "APPOINTMENT_CREATED",
+                java.time.LocalDateTime.now()
+        ));
+
+        // 9. Chuyển đổi sang AppointmentResponse và trả về
         List<AppointmentDetailResponse> detailResponses = savedDetails.stream()
                 .map(this::toDetailResponse)
                 .toList();
@@ -334,6 +353,20 @@ public class AppointmentService {
                 (request.changeReason() != null && !request.changeReason().isBlank()) ? request.changeReason() : "Cập nhật trạng thái lịch hẹn"
         );
         statusHistoryRepository.save(history);
+
+        appointmentHistoryProducer.sendAppointmentHistoryEvent(new AppointmentHistoryEvent(
+                saved.getId(),
+                saved.getPatientId(),
+                saved.getDoctorId(),
+                saved.getDoctorName(),
+                saved.getDepartment(),
+                saved.getAppointmentDateTime(),
+                saved.getStatus(),
+                saved.getTotalFee(),
+                saved.getReason(),
+                "APPOINTMENT_STATUS_UPDATED",
+                java.time.LocalDateTime.now()
+        ));
 
         return toResponse(saved);
     }

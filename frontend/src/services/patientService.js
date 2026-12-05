@@ -32,5 +32,9 @@ export const patientService = {
   getMedicalHistoriesByPatient: async (patientId) => (await patientApi.get(`/patient-medical-histories/patient/${patientId}`)).data,
   createMedicalHistory: async (data) => (await patientApi.post("/patient-medical-histories", data)).data,
   updateMedicalHistory: async (id, data) => (await patientApi.put(`/patient-medical-histories/${id}`, data)).data,
-  deleteMedicalHistory: async (id) => { await patientApi.delete(`/patient-medical-histories/${id}`); }
+  deleteMedicalHistory: async (id) => { await patientApi.delete(`/patient-medical-histories/${id}`); },
+
+  // Appointment Histories (nhận bất đồng bộ qua RabbitMQ từ Appointment Service)
+  getAllAppointmentHistories: async () => (await patientApi.get("/patient-appointment-histories")).data,
+  getAppointmentHistoriesByPatient: async (patientId) => (await patientApi.get(`/patient-appointment-histories/patient/${patientId}`)).data
 };
