@@ -97,6 +97,20 @@ public class PatientAppointmentHistoryService {
     }
 
     @Transactional(readOnly = true)
+    public PatientAppointmentHistoryResponse getById(Long id) {
+        PatientAppointmentHistory history = historyRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch sử đặt lịch với ID: " + id));
+        return toResponse(history);
+    }
+
+    public void delete(Long id) {
+        if (!historyRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Không tìm thấy lịch sử đặt lịch với ID: " + id);
+        }
+        historyRepository.deleteById(id);
+    }
+
+    @Transactional(readOnly = true)
     public List<PatientAppointmentHistoryResponse> getByPatientId(Long patientId) {
         if (!patientRepository.existsById(patientId)) {
             throw new ResourceNotFoundException("Không tìm thấy bệnh nhân với ID: " + patientId);

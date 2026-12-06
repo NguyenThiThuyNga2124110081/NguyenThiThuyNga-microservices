@@ -11,7 +11,11 @@ const CURRENT_MODULES = [
   },
   {
     name: "Quản lý Lịch hẹn (Appointment Service - SQL Server)",
-    desc: "Tạo lịch khám liên dịch vụ qua RestClient, kiểm tra hợp lệ bệnh nhân/bác sĩ/ca trực/dịch vụ, tính tổng phí, ghi chú và nhật ký trạng thái."
+    desc: "Tạo lịch khám liên dịch vụ qua RestClient, kiểm tra hợp lệ bệnh nhân/bác sĩ/ca trực/dịch vụ, tính tổng phí, ghi chú, nhật ký trạng thái và gửi thông báo/sự kiện bất đồng bộ qua RabbitMQ."
+  },
+  {
+    name: "Giao tiếp Bất đồng bộ (RabbitMQ – Lab 04)",
+    desc: "Appointment Service phát sự kiện qua DirectExchange (clinic.appointment.exchange) tới Patient Service (patient.appointment.history.queue) kèm Dead Letter Queue và gửi thông báo Email bất đồng bộ."
   }
 ];
 

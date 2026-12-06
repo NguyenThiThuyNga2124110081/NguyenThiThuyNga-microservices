@@ -15,6 +15,7 @@ import DashboardPage from "../pages/admin/DashboardPage";
 import PatientsPage from "../pages/admin/PatientsPage";
 import PatientContactsPage from "../pages/admin/PatientContactsPage";
 import MedicalHistoriesPage from "../pages/admin/MedicalHistoriesPage";
+import PatientAppointmentHistoriesPage from "../pages/admin/PatientAppointmentHistoriesPage";
 import SpecialtiesAdminPage from "../pages/admin/SpecialtiesAdminPage";
 import DoctorsAdminPage from "../pages/admin/DoctorsPage";
 import SchedulesPage from "../pages/admin/SchedulesPage";
@@ -66,6 +67,7 @@ export default function AppRoutes() {
         <Route path="patients" element={<PatientsPage />} />
         <Route path="patient-contacts" element={<PatientContactsPage />} />
         <Route path="medical-histories" element={<MedicalHistoriesPage />} />
+        <Route path="patient-appointment-histories" element={<PatientAppointmentHistoriesPage />} />
         <Route path="specialties" element={<SpecialtiesAdminPage />} />
         <Route path="doctors" element={<DoctorsAdminPage />} />
         <Route path="schedules" element={<SchedulesPage />} />

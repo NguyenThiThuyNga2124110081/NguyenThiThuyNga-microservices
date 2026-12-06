@@ -36,5 +36,6 @@ export const patientService = {
 
   // Appointment Histories (nhận bất đồng bộ qua RabbitMQ từ Appointment Service)
   getAllAppointmentHistories: async () => (await patientApi.get("/patient-appointment-histories")).data,
-  getAppointmentHistoriesByPatient: async (patientId) => (await patientApi.get(`/patient-appointment-histories/patient/${patientId}`)).data
+  getAppointmentHistoriesByPatient: async (patientId) => (await patientApi.get(`/patient-appointment-histories/patient/${patientId}`)).data,
+  deleteAppointmentHistory: async (id) => { await patientApi.delete(`/patient-appointment-histories/${id}`); }
 };

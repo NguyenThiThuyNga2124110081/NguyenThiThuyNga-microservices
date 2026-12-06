@@ -67,6 +67,9 @@ export default function AdminLayout() {
         <NavLink to="/admin/medical-histories" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
           <Activity size={17} /> Tiền sử bệnh lý
         </NavLink>
+        <NavLink to="/admin/patient-appointment-histories" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
+          <History size={17} /> Lịch sử đồng bộ khám
+        </NavLink>
 
         <div className="admin-nav-group-label">Bác sĩ &amp; Chuyên khoa</div>
         <NavLink to="/admin/specialties" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
