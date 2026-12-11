@@ -15,6 +15,7 @@ public class RabbitMQConfig {
 
     // Câu C - Hàng đợi thông báo Email
     public static final String QUEUE_NAME = "email.queue";
+    public static final String DEMO_STRING_QUEUE = "demo.string.queue";
 
     // Câu D - Giao tiếp bất đồng bộ Appointment Service -> Patient Service
     public static final String APPOINTMENT_EXCHANGE = "clinic.appointment.exchange";
@@ -29,6 +30,11 @@ public class RabbitMQConfig {
     @Bean
     public Queue emailQueue() {
         return new Queue(QUEUE_NAME, true);
+    }
+
+    @Bean
+    public Queue demoStringQueue() {
+        return new Queue(DEMO_STRING_QUEUE, true);
     }
 
     @Bean

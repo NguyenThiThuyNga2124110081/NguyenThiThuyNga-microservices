@@ -1,0 +1,1316 @@
+{
+  "info": {
+    "name": "MediCare Clinic & Pharmacy Microservices",
+    "description": "Bo kiem thu Postman day du 6 Microservices (Patient, Doctor/Employee, Appointment, Examination, Pharmacy, Billing), RestClient, @Async va RabbitMQ",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Patient Service (8081)",
+      "item": [
+        {
+          "name": "GET Danh sach benh nhan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{patientUrl}}/api/patients",
+              "host": [
+                "{{patientUrl}}"
+              ],
+              "path": [
+                "api",
+                "patients"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "GET Tim kiem & Phan trang benh nhan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{patientUrl}}/api/patients/search?keyword=An&page=0&size=5",
+              "host": [
+                "{{patientUrl}}"
+              ],
+              "path": [
+                "api",
+                "patients",
+                "search?keyword=An&page=0&size=5"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "GET Chi tiet benh nhan theo ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{patientUrl}}/api/patients/{{patientId}}",
+              "host": [
+                "{{patientUrl}}"
+              ],
+              "path": [
+                "api",
+                "patients",
+                "{{patientId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "GET Kiem tra benh nhan 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{patientUrl}}/api/patients/999999",
+              "host": [
+                "{{patientUrl}}"
+              ],
+              "path": [
+                "api",
+                "patients",
+                "999999"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "POST Tao benh nhan moi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{patientUrl}}/api/patients",
+              "host": [
+                "{{patientUrl}}"
+              ],
+              "path": [
+                "api",
+                "patients"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Nguyễn Minh Khôi\",\n  \"dateOfBirth\": \"1994-05-15\",\n  \"gender\": \"Nam\",\n  \"identityCardNumber\": \"079194008899\",\n  \"phoneNumber\": \"0908889900\",\n  \"email\": \"khoi.nguyen@gmail.com\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST Loi Validation benh nhan (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{patientUrl}}/api/patients",
+              "host": [
+                "{{patientUrl}}"
+              ],
+              "path": [
+                "api",
+                "patients"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET Danh sach BHYT benh nhan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{patientUrl}}/api/patient-insurances/patient/{{patientId}}",
+              "host": [
+                "{{patientUrl}}"
+              ],
+              "path": [
+                "api",
+                "patient-insurances",
+                "patient",
+                "{{patientId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "GET Lich su dong bo RabbitMQ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{patientUrl}}/api/patient-appointment-histories",
+              "host": [
+                "{{patientUrl}}"
+              ],
+              "path": [
+                "api",
+                "patient-appointment-histories"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Doctor & Employee Service (8083)",
+      "item": [
+        {
+          "name": "GET Danh sach bac si",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{doctorUrl}}/api/doctors",
+              "host": [
+                "{{doctorUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "GET Tim kiem & Phan trang bac si",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{doctorUrl}}/api/doctors/search?keyword=Minh&page=0&size=5",
+              "host": [
+                "{{doctorUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors",
+                "search?keyword=Minh&page=0&size=5"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "GET Chuyen khoa",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{doctorUrl}}/api/specialties",
+              "host": [
+                "{{doctorUrl}}"
+              ],
+              "path": [
+                "api",
+                "specialties"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "GET Lich lam viec theo ngay",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{doctorUrl}}/api/doctor-schedules?date=2026-12-10",
+              "host": [
+                "{{doctorUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctor-schedules?date=2026-12-10"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "GET Lich kha dung cua bac si",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{doctorUrl}}/api/doctor-schedules/doctor/1/available",
+              "host": [
+                "{{doctorUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctor-schedules",
+                "doctor",
+                "1",
+                "available"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "POST Tao lich trung khung gio (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{doctorUrl}}/api/doctor-schedules",
+              "host": [
+                "{{doctorUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctor-schedules"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctorId\": 1,\n  \"workDate\": \"2026-12-10\",\n  \"shift\": \"SÁNG\",\n  \"startTime\": \"08:00:00\",\n  \"endTime\": \"12:00:00\",\n  \"maxPatients\": 15,\n  \"roomNumber\": \"P.201\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET Danh sach nhan vien",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{doctorUrl}}/api/employees",
+              "host": [
+                "{{doctorUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "POST Tao nhan vien moi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{doctorUrl}}/api/employees",
+              "host": [
+                "{{doctorUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeCode\": \"NV-099\",\n  \"fullName\": \"Trần Thanh Tâm\",\n  \"role\": \"CASHIER\",\n  \"department\": \"Phòng Tài Chính\",\n  \"phoneNumber\": \"0907778889\",\n  \"email\": \"tam@medicare.vn\",\n  \"username\": \"thungan_tam\"\n}"
+            }
+          }
+        },
+        {
+          "name": "PATCH Khoa/Mo khoa nhan vien",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{doctorUrl}}/api/employees/1/toggle-lock",
+              "host": [
+                "{{doctorUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "1",
+                "toggle-lock"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Appointment Service (8082)",
+      "item": [
+        {
+          "name": "GET Danh sach lich hen",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{appointmentUrl}}/api/appointments",
+              "host": [
+                "{{appointmentUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "GET Tim kiem & Phan trang lich hen",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{appointmentUrl}}/api/appointments/search?page=0&size=10",
+              "host": [
+                "{{appointmentUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "search?page=0&size=10"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "POST Dat lich kham thanh cong (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{appointmentUrl}}/api/appointments",
+              "host": [
+                "{{appointmentUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": 10,\n  \"doctorId\": 1,\n  \"doctorScheduleId\": 1,\n  \"appointmentDateTime\": \"2026-12-10T09:30:00\",\n  \"reason\": \"Kiểm tra huyết áp định kỳ\",\n  \"items\": [\n    {\n      \"medicalServiceId\": 1,\n      \"quantity\": 1,\n      \"symptoms\": \"Nhức đầu nhẹ\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "PATCH Xac nhan lich hen",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{appointmentUrl}}/api/appointments/1/confirm",
+              "host": [
+                "{{appointmentUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "1",
+                "confirm"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"changedBy\": \"Tiếp tân Nga\"\n}"
+            }
+          }
+        },
+        {
+          "name": "PATCH Tiep nhan benh nhan (CHECKED_IN)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{appointmentUrl}}/api/appointments/1/check-in",
+              "host": [
+                "{{appointmentUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "1",
+                "check-in"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"changedBy\": \"Tiếp tân Nga\"\n}"
+            }
+          }
+        },
+        {
+          "name": "PATCH Huy lich hen",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{appointmentUrl}}/api/appointments/2/cancel",
+              "host": [
+                "{{appointmentUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "2",
+                "cancel"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"changeReason\": \"Bệnh nhân bận đột xuất\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Examination Service (8084)",
+      "item": [
+        {
+          "name": "GET Danh sach phieu kham",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{examinationUrl}}/api/examinations",
+              "host": [
+                "{{examinationUrl}}"
+              ],
+              "path": [
+                "api",
+                "examinations"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "GET Tim kiem phieu kham",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{examinationUrl}}/api/examinations/search?page=0&size=10",
+              "host": [
+                "{{examinationUrl}}"
+              ],
+              "path": [
+                "api",
+                "examinations",
+                "search?page=0&size=10"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "POST Tao phieu kham moi (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{examinationUrl}}/api/examinations",
+              "host": [
+                "{{examinationUrl}}"
+              ],
+              "path": [
+                "api",
+                "examinations"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": 10,\n  \"doctorId\": 1,\n  \"symptoms\": \"Đo huyết áp 145/90, mệt mỏi nhẹ\",\n  \"diagnosis\": \"Tăng huyết áp nhẹ (I10)\",\n  \"treatmentPlan\": \"Tiếp tục dùng thuốc hạ áp\",\n  \"status\": \"IN_PROGRESS\"\n}"
+            }
+          }
+        },
+        {
+          "name": "PATCH Hoan thanh phieu kham (guievent sang Billing)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{examinationUrl}}/api/examinations/5/complete",
+              "host": [
+                "{{examinationUrl}}"
+              ],
+              "path": [
+                "api",
+                "examinations",
+                "5",
+                "complete"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "GET Danh sach don thuoc",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{examinationUrl}}/api/prescriptions",
+              "host": [
+                "{{examinationUrl}}"
+              ],
+              "path": [
+                "api",
+                "prescriptions"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "POST Ke don thuoc (kiem tra ton kho Pharmacy)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{examinationUrl}}/api/prescriptions",
+              "host": [
+                "{{examinationUrl}}"
+              ],
+              "path": [
+                "api",
+                "prescriptions"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"examinationId\": 1,\n  \"followUpDate\": \"2027-01-15\",\n  \"notes\": \"Uống sau ăn sáng\",\n  \"items\": [\n    {\n      \"medicineId\": 1,\n      \"quantity\": 10,\n      \"dosage\": \"2 viên/ngày\",\n      \"usageInstructions\": \"Khi sốt >= 38.5\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "POST Loi ke thuoc vuot ton kho (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{examinationUrl}}/api/prescriptions",
+              "host": [
+                "{{examinationUrl}}"
+              ],
+              "path": [
+                "api",
+                "prescriptions"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"examinationId\": 1,\n  \"items\": [\n    {\n      \"medicineId\": 1,\n      \"quantity\": 99999,\n      \"dosage\": \"1 viên\",\n      \"usageInstructions\": \"Test\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "GET Ho so benh an",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{examinationUrl}}/api/medical-records",
+              "host": [
+                "{{examinationUrl}}"
+              ],
+              "path": [
+                "api",
+                "medical-records"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Pharmacy Service (8085)",
+      "item": [
+        {
+          "name": "GET Danh sach thuoc",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pharmacyUrl}}/api/medicines",
+              "host": [
+                "{{pharmacyUrl}}"
+              ],
+              "path": [
+                "api",
+                "medicines"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "GET Tim kiem & Phan trang thuoc",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pharmacyUrl}}/api/medicines/search?keyword=Paracetamol&page=0&size=5",
+              "host": [
+                "{{pharmacyUrl}}"
+              ],
+              "path": [
+                "api",
+                "medicines",
+                "search?keyword=Paracetamol&page=0&size=5"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "GET Canh bao sap het & het han",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pharmacyUrl}}/api/medicines/alerts?lowStockThreshold=20&daysToExpiry=90",
+              "host": [
+                "{{pharmacyUrl}}"
+              ],
+              "path": [
+                "api",
+                "medicines",
+                "alerts?lowStockThreshold=20&daysToExpiry=90"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "GET Lo thuoc FEFO",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pharmacyUrl}}/api/medicine-batches",
+              "host": [
+                "{{pharmacyUrl}}"
+              ],
+              "path": [
+                "api",
+                "medicine-batches"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "POST Nhap kho theo lo (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{pharmacyUrl}}/api/medicine-imports",
+              "host": [
+                "{{pharmacyUrl}}"
+              ],
+              "path": [
+                "api",
+                "medicine-imports"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medicineId\": 1,\n  \"batchNumber\": \"LOT-NEW-2612\",\n  \"quantityImported\": 50,\n  \"importPrice\": 1500,\n  \"expiryDate\": \"2028-12-31\",\n  \"supplierName\": \"Công ty Dược phẩm Trung Ương 2 (Codupha)\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST Xuat kho huy thuoc / tra NCC",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{pharmacyUrl}}/api/stock-exports",
+              "host": [
+                "{{pharmacyUrl}}"
+              ],
+              "path": [
+                "api",
+                "stock-exports"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"exportType\": \"MANUAL_ADJUST\",\n  \"medicineId\": 1,\n  \"quantity\": 2,\n  \"reason\": \"Kiểm kê định kỳ\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST Cap phat thuoc theo don / ban le (FEFO)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{pharmacyUrl}}/api/medicine-dispenses",
+              "host": [
+                "{{pharmacyUrl}}"
+              ],
+              "path": [
+                "api",
+                "medicine-dispenses"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": 10,\n  \"patientName\": \"Nguyễn Văn An\",\n  \"pharmacistName\": \"DS. Nguyễn Ngọc Thảo\",\n  \"notes\": \"Cấp phát quầy thuốc\",\n  \"items\": [\n    {\n      \"medicineId\": 1,\n      \"quantity\": 5\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "GET Lich su nhap xuat ton kho",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pharmacyUrl}}/api/inventory-transactions",
+              "host": [
+                "{{pharmacyUrl}}"
+              ],
+              "path": [
+                "api",
+                "inventory-transactions"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Billing Service (8086)",
+      "item": [
+        {
+          "name": "GET Danh sach hoa don",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{billingUrl}}/api/invoices",
+              "host": [
+                "{{billingUrl}}"
+              ],
+              "path": [
+                "api",
+                "invoices"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "GET Phuong thuc thanh toan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{billingUrl}}/api/payment-methods",
+              "host": [
+                "{{billingUrl}}"
+              ],
+              "path": [
+                "api",
+                "payment-methods"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "GET Thong ke doanh thu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{billingUrl}}/api/invoices/statistics?period=MONTH",
+              "host": [
+                "{{billingUrl}}"
+              ],
+              "path": [
+                "api",
+                "invoices",
+                "statistics?period=MONTH"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "POST Lap hoa don kham benh tu Examination (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{billingUrl}}/api/invoices/clinic",
+              "host": [
+                "{{billingUrl}}"
+              ],
+              "path": [
+                "api",
+                "invoices",
+                "clinic"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"examinationId\": 4,\n  \"applyInsurance\": true,\n  \"additionalDiscount\": 0,\n  \"notes\": \"Lập hóa đơn khám TMH\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST Xac nhan thanh toan hoa don (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{billingUrl}}/api/payments",
+              "host": [
+                "{{billingUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"invoiceId\": 4,\n  \"paymentMethodCode\": \"CASH\",\n  \"cashierName\": \"Lê Hoàng Phương\",\n  \"note\": \"Thu tiền mặt tại quầy\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET Lich su giao dich thanh toan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{billingUrl}}/api/payments/transactions",
+              "host": [
+                "{{billingUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "transactions"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. RestClient Integration Tests",
+      "item": [
+        {
+          "name": "GET Appointment goi Doctor Service (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{appointmentUrl}}/api/appointments/doctor/1",
+              "host": [
+                "{{appointmentUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "doctor",
+                "1"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "GET Appointment goi Patient + Doctor Full Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{appointmentUrl}}/api/appointments/1/full-details",
+              "host": [
+                "{{appointmentUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "1",
+                "full-details"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "GET RestClient 404 Doctor khong ton tai",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{appointmentUrl}}/api/appointments/doctor/999999",
+              "host": [
+                "{{appointmentUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "doctor",
+                "999999"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Async Demo (Lab 04 - Cau A)",
+      "item": [
+        {
+          "name": "POST Xu ly Dong bo (~6s)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{appointmentUrl}}/api/demo/order/sync",
+              "host": [
+                "{{appointmentUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "order",
+                "sync"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientName\": \"Nguyễn Văn An\",\n  \"email\": \"an.nguyen@gmail.com\",\n  \"doctorName\": \"BS.CKII Trần Văn Minh\",\n  \"appointmentTime\": \"2026-12-15 08:30\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST Xu ly Bat dong bo @Async (~1s)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{appointmentUrl}}/api/demo/order/async",
+              "host": [
+                "{{appointmentUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "order",
+                "async"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientName\": \"Nguyễn Văn An\",\n  \"email\": \"an.nguyen@gmail.com\",\n  \"doctorName\": \"BS.CKII Trần Văn Minh\",\n  \"appointmentTime\": \"2026-12-15 08:30\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST Xu ly qua RabbitMQ (~1s)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{appointmentUrl}}/api/demo/order/rabbitmq",
+              "host": [
+                "{{appointmentUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "order",
+                "rabbitmq"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientName\": \"Nguyễn Văn An\",\n  \"email\": \"an.nguyen@gmail.com\",\n  \"doctorName\": \"BS.CKII Trần Văn Minh\",\n  \"appointmentTime\": \"2026-12-15 08:30\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. RabbitMQ Demo & DLQ (Lab 04 - Cau C & D)",
+      "item": [
+        {
+          "name": "POST Demo gui Message dang String",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{appointmentUrl}}/api/demo/string",
+              "host": [
+                "{{appointmentUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "string"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Kiểm thử RabbitMQ String từ Postman\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST Demo gui Message JSON Email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{appointmentUrl}}/api/demo/appointment",
+              "host": [
+                "{{appointmentUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "appointment"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientName\": \"Trần Thị Bích\",\n  \"email\": \"bich.tran@gmail.com\",\n  \"doctorName\": \"ThS.BS Lê Thị Lan\",\n  \"appointmentTime\": \"2026-12-15 09:30\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST Gui Message khong hop le de kiem tra DLQ",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{appointmentUrl}}/api/demo/appointment-event/invalid",
+              "host": [
+                "{{appointmentUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "appointment-event",
+                "invalid"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Business Workflows (Lien Microservices)",
+      "item": [
+        {
+          "name": "Workflow 1: Dat lich kham -> Appointment -> RabbitMQ -> Patient",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{appointmentUrl}}/api/appointments",
+              "host": [
+                "{{appointmentUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": 11,\n  \"doctorId\": 2,\n  \"doctorScheduleId\": 2,\n  \"appointmentDateTime\": \"2026-12-10T14:30:00\",\n  \"reason\": \"Khám dị ứng da\",\n  \"items\": [\n    {\n      \"medicalServiceId\": 4,\n      \"quantity\": 1,\n      \"symptoms\": \"Nổi mẩn đỏ\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Workflow 2: Nhap phieu kham tu lich hen & ke don",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{examinationUrl}}/api/examinations",
+              "host": [
+                "{{examinationUrl}}"
+              ],
+              "path": [
+                "api",
+                "examinations"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": 11,\n  \"doctorId\": 2,\n  \"symptoms\": \"Nổi mẩn đỏ\",\n  \"diagnosis\": \"Viêm da dị ứng\",\n  \"status\": \"COMPLETED\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

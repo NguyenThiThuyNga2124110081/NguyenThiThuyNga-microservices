@@ -42,6 +42,13 @@ public class DoctorClient {
                 .body(DoctorScheduleDTO.class);
     }
 
+    public DoctorScheduleDTO releaseSlot(Long scheduleId) {
+        return restClient.post()
+                .uri("/api/doctor-schedules/{id}/release", scheduleId)
+                .retrieve()
+                .body(DoctorScheduleDTO.class);
+    }
+
     public MedicalServiceDTO getMedicalServiceById(Long serviceId) {
         return restClient.get()
                 .uri("/api/medical-services/{id}", serviceId)

@@ -71,6 +71,26 @@ public class PatientAppointmentHistoryService {
                         "Không tìm thấy bệnh nhân #" + event.patientId() + " trong patient_db để ghi nhận lịch sử đặt lịch"
                 ));
 
+        String eventType = (event.eventType() != null && !event.eventType().isBlank())
+                ? event.eventType().trim()
+                : "APPOINTMENT_CREATED";
+        LocalDateTime recordedAt = event.occurredAt() != null ? event.occurredAt() : LocalDateTime.now();
+
+        if ("APPOINTMENT_CREATED".equalsIgnoreCase(eventType)) {
+            var existingCreated = historyRepository.findFirstByAppointmentIdAndEventTypeAndStatusOrderByRecordedAtDesc(
+                    event.appointmentId(), "APPOINTMENT_CREATED", event.status());
+            if (existingCreated.isPresent()) {
+                return toResponse(existingCreated.get());
+            }
+        } else if (event.occurredAt() != null
+                && historyRepository.existsByAppointmentIdAndEventTypeAndStatusAndRecordedAt(
+                        event.appointmentId(), eventType, event.status(), recordedAt)) {
+            return historyRepository.findFirstByAppointmentIdAndEventTypeAndStatusOrderByRecordedAtDesc(
+                    event.appointmentId(), eventType, event.status())
+                    .map(this::toResponse)
+                    .orElseGet(() -> toResponse(historyRepository.findByAppointmentIdOrderByRecordedAtDesc(event.appointmentId()).get(0)));
+        }
+
         PatientAppointmentHistory record = new PatientAppointmentHistory();
         record.setPatient(patient);
         record.setAppointmentId(event.appointmentId());
@@ -81,8 +101,8 @@ public class PatientAppointmentHistoryService {
         record.setStatus(event.status());
         record.setTotalFee(event.totalFee() != null ? event.totalFee() : BigDecimal.ZERO);
         record.setReason(event.reason());
-        record.setEventType((event.eventType() != null && !event.eventType().isBlank()) ? event.eventType() : "APPOINTMENT_CREATED");
-        record.setRecordedAt(event.occurredAt() != null ? event.occurredAt() : LocalDateTime.now());
+        record.setEventType(eventType);
+        record.setRecordedAt(recordedAt);
 
         PatientAppointmentHistory saved = historyRepository.save(record);
         return toResponse(saved);

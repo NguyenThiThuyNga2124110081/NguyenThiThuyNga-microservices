@@ -1,29 +1,37 @@
 package com.example.appointmentservice.controller;
 
+import com.example.appointmentservice.config.RabbitMQConfig;
 import com.example.appointmentservice.dto.AppointmentEmailMessage;
 import com.example.appointmentservice.dto.AppointmentHistoryEvent;
 import com.example.appointmentservice.messaging.AppointmentHistoryProducer;
 import com.example.appointmentservice.messaging.EmailProducer;
+import com.example.appointmentservice.service.EmailService;
 import jakarta.validation.Valid;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/demo")
 public class AsyncDemoController {
 
+    private final EmailService emailService;
     private final EmailProducer emailProducer;
     private final AppointmentHistoryProducer appointmentHistoryProducer;
+    private final RabbitTemplate rabbitTemplate;
 
-    public AsyncDemoController(EmailProducer emailProducer,
-                               AppointmentHistoryProducer appointmentHistoryProducer) {
+    public AsyncDemoController(EmailService emailService,
+                               EmailProducer emailProducer,
+                               AppointmentHistoryProducer appointmentHistoryProducer,
+                               RabbitTemplate rabbitTemplate) {
+        this.emailService = emailService;
         this.emailProducer = emailProducer;
         this.appointmentHistoryProducer = appointmentHistoryProducer;
+        this.rabbitTemplate = rabbitTemplate;
     }
 
     @PostMapping("/appointment")
@@ -36,6 +44,74 @@ public class AsyncDemoController {
         emailProducer.sendMessage(request);
         System.out.println("Trả Response cho Client");
         return "Đặt lịch khám thành công";
+    }
+
+    // Lab 04 Câu A - Demo Đồng bộ (~6 giây)
+    @PostMapping("/order/sync")
+    public Map<String, Object> createDemoOrderSync(@Valid @RequestBody AppointmentEmailMessage request) throws InterruptedException {
+        long start = System.currentTimeMillis();
+        String requestThread = Thread.currentThread().getName();
+        Thread.sleep(1000);
+        emailService.sendEmail(request);
+        long elapsed = System.currentTimeMillis() - start;
+        return Map.of(
+                "mode", "SYNC",
+                "message", "Xử lý đồng bộ hoàn tất (Client chờ gửi Email xong)",
+                "requestThread", requestThread,
+                "emailThread", requestThread,
+                "durationMs", elapsed
+        );
+    }
+
+    // Lab 04 Câu A - Demo Bất đồng bộ @Async (~1 giây)
+    @PostMapping("/order/async")
+    public Map<String, Object> createDemoOrderAsync(@Valid @RequestBody AppointmentEmailMessage request) throws InterruptedException {
+        long start = System.currentTimeMillis();
+        String requestThread = Thread.currentThread().getName();
+        Thread.sleep(1000);
+        emailService.sendEmailAsync(request);
+        long elapsed = System.currentTimeMillis() - start;
+        return Map.of(
+                "mode", "ASYNC",
+                "message", "Xử lý bất đồng bộ @Async thành công (Email đang gửi ở Thread nền)",
+                "requestThread", requestThread,
+                "emailThread", "Chạy ở Thread khác (@Async taskExecutor)",
+                "durationMs", elapsed
+        );
+    }
+
+    // Lab 04 Câu C - Demo gửi Message qua RabbitMQ (~1 giây)
+    @PostMapping("/order/rabbitmq")
+    public Map<String, Object> createDemoOrderRabbitMQ(@Valid @RequestBody AppointmentEmailMessage request) throws InterruptedException {
+        long start = System.currentTimeMillis();
+        String requestThread = Thread.currentThread().getName();
+        Thread.sleep(1000);
+        emailProducer.sendMessage(request);
+        long elapsed = System.currentTimeMillis() - start;
+        return Map.of(
+                "mode", "RABBITMQ_JSON",
+                "queue", RabbitMQConfig.QUEUE_NAME,
+                "message", "Đã lưu đơn khám và đẩy Message JSON vào RabbitMQ queue " + RabbitMQConfig.QUEUE_NAME,
+                "requestThread", requestThread,
+                "durationMs", elapsed
+        );
+    }
+
+    // Lab 04 Câu C - Demo gửi Message dạng String qua RabbitMQ
+    @PostMapping("/string")
+    public Map<String, Object> sendDemoString(@RequestBody Map<String, String> body) {
+        String content = body.getOrDefault("message", "Xin chào từ Appointment Service - Lab 04 RabbitMQ String");
+        rabbitTemplate.convertAndSend(RabbitMQConfig.DEMO_STRING_QUEUE, content);
+        System.out.println("Producer [String] -> Đã gửi tới " + RabbitMQConfig.DEMO_STRING_QUEUE + ": " + content);
+        return Map.of(
+                "queue", RabbitMQConfig.DEMO_STRING_QUEUE,
+                "sentMessage", content
+        );
+    }
+
+    @RabbitListener(queues = RabbitMQConfig.DEMO_STRING_QUEUE)
+    public void receiveDemoString(String message) {
+        System.out.println("Consumer [String] -> Nhận từ " + RabbitMQConfig.DEMO_STRING_QUEUE + ": " + message);
     }
 
     // API hỗ trợ kiểm thử trường hợp gửi Message không hợp lệ (Lab 04 - Câu D, Test Case 5)

@@ -6,22 +6,47 @@ import com.example.appointmentservice.dto.*;
 import com.example.appointmentservice.entity.Appointment;
 import com.example.appointmentservice.entity.AppointmentDetail;
 import com.example.appointmentservice.entity.AppointmentStatusHistory;
+import com.example.appointmentservice.exception.BusinessException;
+import com.example.appointmentservice.exception.DuplicateResourceException;
 import com.example.appointmentservice.exception.ResourceNotFoundException;
 import com.example.appointmentservice.messaging.AppointmentHistoryProducer;
 import com.example.appointmentservice.repository.AppointmentDetailRepository;
 import com.example.appointmentservice.repository.AppointmentNoteRepository;
 import com.example.appointmentservice.repository.AppointmentRepository;
 import com.example.appointmentservice.repository.AppointmentStatusHistoryRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @Transactional
 public class AppointmentService {
+
+    private static final LocalTime CLINIC_OPEN = LocalTime.of(7, 0);
+    private static final LocalTime CLINIC_CLOSE = LocalTime.of(21, 0);
+
+    private static final Map<String, Set<String>> ALLOWED_TRANSITIONS = Map.of(
+            "PENDING", Set.of("CONFIRMED", "CHECKED_IN", "CANCELLED"),
+            "CONFIRMED", Set.of("CHECKED_IN", "COMPLETED", "CANCELLED"),
+            "CHECKED_IN", Set.of("COMPLETED", "CANCELLED"),
+            "COMPLETED", Set.of(),
+            "CANCELLED", Set.of()
+    );
 
     private final AppointmentRepository appointmentRepository;
     private final AppointmentDetailRepository appointmentDetailRepository;
@@ -45,6 +70,19 @@ public class AppointmentService {
         this.patientClient = patientClient;
         this.doctorClient = doctorClient;
         this.appointmentHistoryProducer = appointmentHistoryProducer;
+    }
+
+    private void publishAfterCommit(AppointmentHistoryEvent event) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    appointmentHistoryProducer.sendAppointmentHistoryEvent(event);
+                }
+            });
+        } else {
+            appointmentHistoryProducer.sendAppointmentHistoryEvent(event);
+        }
     }
 
     private AppointmentDetailResponse toDetailResponse(AppointmentDetail d) {
@@ -89,6 +127,35 @@ public class AppointmentService {
                 .stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<AppointmentResponse> search(String keyword, String status, Long doctorId, Long patientId,
+                                                    LocalDate date, int page, int size, String sortBy, String sortDir) {
+        Sort sort = "asc".equalsIgnoreCase(sortDir)
+                ? Sort.by(sortBy != null && !sortBy.isBlank() ? sortBy : "appointmentDateTime").ascending()
+                : Sort.by(sortBy != null && !sortBy.isBlank() ? sortBy : "appointmentDateTime").descending();
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 100)), sort);
+        LocalDateTime fromDateTime = date != null ? date.atStartOfDay() : null;
+        LocalDateTime toDateTime = date != null ? date.atTime(LocalTime.MAX) : null;
+
+        Page<Appointment> result = appointmentRepository.searchAppointments(
+                keyword != null ? keyword.trim() : null,
+                status != null ? status.trim() : null,
+                doctorId,
+                patientId,
+                fromDateTime,
+                toDateTime,
+                pageable
+        );
+        return new PageResponse<>(
+                result.getContent().stream().map(this::toResponse).toList(),
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.getTotalPages(),
+                result.isLast()
+        );
     }
 
     @Transactional(readOnly = true)
@@ -175,6 +242,41 @@ public class AppointmentService {
         );
     }
 
+    private void validateAppointmentTiming(Long doctorId, Long scheduleId, LocalDateTime dateTime, Long excludeAppointmentId) {
+        if (dateTime.isBefore(LocalDateTime.now().minusMinutes(5))) {
+            throw new BusinessException("Không thể đặt lịch khám vào thời gian trong quá khứ", HttpStatus.BAD_REQUEST);
+        }
+        LocalTime time = dateTime.toLocalTime();
+        if (scheduleId != null) {
+            DoctorScheduleDTO schedule = doctorClient.getScheduleById(scheduleId);
+            if (schedule.doctorId() != null && !schedule.doctorId().equals(doctorId)) {
+                throw new BusinessException("Ca trực #" + scheduleId + " không thuộc bác sĩ đã chọn", HttpStatus.BAD_REQUEST);
+            }
+            if (schedule.workDate() != null && schedule.workDate().isBefore(LocalDate.now())) {
+                throw new BusinessException("Lịch khám ngày " + schedule.workDate() + " đã hết hạn, không thể đặt lịch", HttpStatus.BAD_REQUEST);
+            }
+            if (schedule.workDate() != null && !schedule.workDate().equals(dateTime.toLocalDate())) {
+                throw new BusinessException("Ngày hẹn (" + dateTime.toLocalDate() + ") không khớp với ngày làm việc của ca trực (" + schedule.workDate() + ")", HttpStatus.BAD_REQUEST);
+            }
+            if (schedule.startTime() != null && schedule.endTime() != null
+                    && (time.isBefore(schedule.startTime()) || time.isAfter(schedule.endTime()))) {
+                throw new BusinessException("Giờ hẹn " + time + " nằm ngoài khung giờ ca trực (" + schedule.startTime() + " - " + schedule.endTime() + ")", HttpStatus.BAD_REQUEST);
+            }
+            if (!"AVAILABLE".equalsIgnoreCase(schedule.status())) {
+                throw new BusinessException("Lịch khám của bác sĩ không khả dụng (Trạng thái: " + schedule.status() + ")", HttpStatus.CONFLICT);
+            }
+        } else if (time.isBefore(CLINIC_OPEN) || time.isAfter(CLINIC_CLOSE)) {
+            throw new BusinessException("Không thể đặt lịch ngoài giờ làm việc phòng khám (07:00 - 21:00)", HttpStatus.BAD_REQUEST);
+        }
+
+        boolean slotConflict = excludeAppointmentId == null
+                ? appointmentRepository.existsByDoctorIdAndAppointmentDateTimeAndStatusNot(doctorId, dateTime, "CANCELLED")
+                : appointmentRepository.existsByDoctorIdAndAppointmentDateTimeAndIdNotAndStatusNot(doctorId, dateTime, excludeAppointmentId, "CANCELLED");
+        if (slotConflict) {
+            throw new DuplicateResourceException("Bác sĩ đã có lịch hẹn vào khung giờ " + dateTime + ", vui lòng chọn giờ khác");
+        }
+    }
+
     @Transactional
     public AppointmentResponse createAppointment(AppointmentRequest request) {
         // 1. Gọi Patient Service kiểm tra thông tin bệnh nhân
@@ -183,7 +285,7 @@ public class AppointmentService {
         // 2. Gọi Doctor Service kiểm tra thông tin bác sĩ và trạng thái hoạt động
         DoctorResponse doctor = doctorClient.getById(request.doctorId());
         if (!Boolean.TRUE.equals(doctor.isActive())) {
-            throw new IllegalArgumentException("Bác sĩ '" + doctor.fullName() + "' hiện không hoạt động, không thể đặt lịch khám");
+            throw new BusinessException("Bác sĩ '" + doctor.fullName() + "' hiện không hoạt động, không thể đặt lịch khám", HttpStatus.CONFLICT);
         }
 
         String doctorName = (request.doctorName() == null || request.doctorName().isBlank())
@@ -193,23 +295,12 @@ public class AppointmentService {
                 ? doctor.specialty()
                 : request.department();
 
-        // 3. Nếu có lịch trực (doctorScheduleId), kiểm tra lịch trống và chưa hết hạn
-        if (request.doctorScheduleId() != null) {
-            DoctorScheduleDTO schedule = doctorClient.getScheduleById(request.doctorScheduleId());
-            if (schedule.doctorId() != null && !schedule.doctorId().equals(request.doctorId())) {
-                throw new IllegalArgumentException("Ca trực #" + request.doctorScheduleId() + " không thuộc bác sĩ đã chọn");
-            }
-            if (schedule.workDate() != null && schedule.workDate().isBefore(java.time.LocalDate.now())) {
-                throw new IllegalArgumentException("Lịch khám ngày " + schedule.workDate() + " đã hết hạn, không thể đặt lịch");
-            }
-            if (!"AVAILABLE".equalsIgnoreCase(schedule.status())) {
-                throw new IllegalArgumentException("Lịch khám của bác sĩ không khả dụng (Trạng thái: " + schedule.status() + ")");
-            }
-        }
+        // 3. Kiểm tra thời gian trong quá khứ, giờ làm việc ca trực và trùng khung giờ bác sĩ
+        validateAppointmentTiming(request.doctorId(), request.doctorScheduleId(), request.appointmentDateTime(), null);
 
         // 4. Khởi tạo tổng chi phí = phí khám bác sĩ + tổng phí các dịch vụ khám
         BigDecimal totalFee = (doctor.consultationFee() != null) ? doctor.consultationFee() : BigDecimal.ZERO;
-        String status = (request.status() == null || request.status().isBlank()) ? "PENDING" : request.status();
+        String status = (request.status() == null || request.status().isBlank()) ? "PENDING" : request.status().toUpperCase();
 
         Appointment appointment = new Appointment(
                 null,
@@ -230,7 +321,7 @@ public class AppointmentService {
         for (AppointmentServiceItemRequest item : request.items()) {
             MedicalServiceDTO medicalService = doctorClient.getMedicalServiceById(item.medicalServiceId());
             if (!Boolean.TRUE.equals(medicalService.isActive())) {
-                throw new IllegalArgumentException("Dịch vụ khám '" + medicalService.name() + "' hiện tạm ngừng cung cấp");
+                throw new BusinessException("Dịch vụ khám '" + medicalService.name() + "' hiện tạm ngừng cung cấp", HttpStatus.CONFLICT);
             }
 
             BigDecimal amount = medicalService.price()
@@ -252,12 +343,12 @@ public class AppointmentService {
             detailEntities.add(detail);
         }
 
-        // 6. Chỉ giữ chỗ trên Doctor Service sau khi toàn bộ dữ liệu dịch vụ khám hợp lệ
+        // 6. Giữ chỗ trên Doctor Service sau khi toàn bộ dữ liệu hợp lệ
         if (request.doctorScheduleId() != null) {
             doctorClient.bookSlot(request.doctorScheduleId());
         }
 
-        // 7. Cập nhật tổng chi phí và lưu Appointment + AppointmentDetails + StatusHistory vào SQL Server
+        // 7. Lưu Appointment + AppointmentDetails + StatusHistory vào SQL Server
         appointment.setTotalFee(totalFee);
         Appointment savedAppointment = appointmentRepository.save(appointment);
         List<AppointmentDetail> savedDetails = appointmentDetailRepository.saveAll(detailEntities);
@@ -273,8 +364,8 @@ public class AppointmentService {
         );
         statusHistoryRepository.save(history);
 
-        // 8. Giao tiếp bất đồng bộ (Lab 04 - Câu D): Gửi sự kiện sang Patient Service ghi nhận lịch sử đặt lịch khám
-        appointmentHistoryProducer.sendAppointmentHistoryEvent(new AppointmentHistoryEvent(
+        // 8. Giao tiếp bất đồng bộ qua RabbitMQ chỉ sau khi transaction SQL Server commit thành công
+        publishAfterCommit(new AppointmentHistoryEvent(
                 savedAppointment.getId(),
                 savedAppointment.getPatientId(),
                 savedAppointment.getDoctorId(),
@@ -285,10 +376,9 @@ public class AppointmentService {
                 savedAppointment.getTotalFee(),
                 savedAppointment.getReason(),
                 "APPOINTMENT_CREATED",
-                java.time.LocalDateTime.now()
+                LocalDateTime.now()
         ));
 
-        // 9. Chuyển đổi sang AppointmentResponse và trả về
         List<AppointmentDetailResponse> detailResponses = savedDetails.stream()
                 .map(this::toDetailResponse)
                 .toList();
@@ -312,6 +402,9 @@ public class AppointmentService {
 
     public AppointmentResponse update(Long id, AppointmentRequest request) {
         Appointment existing = getEntityById(id);
+        if ("COMPLETED".equalsIgnoreCase(existing.getStatus()) || "CANCELLED".equalsIgnoreCase(existing.getStatus())) {
+            throw new BusinessException("Không thể chỉnh sửa lịch hẹn đã hoàn thành hoặc đã hủy", HttpStatus.CONFLICT);
+        }
 
         if (request.patientId() != null && !request.patientId().equals(existing.getPatientId())) {
             patientClient.getById(request.patientId());
@@ -319,6 +412,15 @@ public class AppointmentService {
         }
 
         DoctorResponse doctor = doctorClient.getById(request.doctorId());
+        if (!Boolean.TRUE.equals(doctor.isActive())) {
+            throw new BusinessException("Bác sĩ '" + doctor.fullName() + "' hiện không hoạt động", HttpStatus.CONFLICT);
+        }
+
+        if (!request.appointmentDateTime().equals(existing.getAppointmentDateTime())
+                || !request.doctorId().equals(existing.getDoctorId())) {
+            validateAppointmentTiming(request.doctorId(), request.doctorScheduleId(), request.appointmentDateTime(), id);
+        }
+
         existing.setDoctorId(request.doctorId());
         existing.setDoctorName(doctor.fullName());
         existing.setDepartment(doctor.specialty());
@@ -329,7 +431,7 @@ public class AppointmentService {
 
         existing.setAppointmentDateTime(request.appointmentDateTime());
         if (request.status() != null && !request.status().isBlank()) {
-            existing.setStatus(request.status());
+            existing.setStatus(request.status().toUpperCase());
         }
         existing.setReason(request.reason());
 
@@ -339,22 +441,38 @@ public class AppointmentService {
 
     public AppointmentResponse updateStatus(Long id, AppointmentStatusRequest request) {
         Appointment existing = getEntityById(id);
-        String oldStatus = existing.getStatus();
-        existing.setStatus(request.status());
+        String oldStatus = existing.getStatus() != null ? existing.getStatus().toUpperCase() : "PENDING";
+        String newStatus = request.status().toUpperCase();
+
+        if (oldStatus.equals(newStatus)) {
+            return toResponse(existing);
+        }
+        Set<String> allowed = ALLOWED_TRANSITIONS.getOrDefault(oldStatus, Set.of());
+        if (!allowed.contains(newStatus)) {
+            throw new BusinessException("Không thể chuyển trạng thái lịch hẹn từ '" + oldStatus + "' sang '" + newStatus + "'", HttpStatus.CONFLICT);
+        }
+
+        if ("CANCELLED".equals(newStatus) && existing.getDoctorScheduleId() != null) {
+            try {
+                doctorClient.releaseSlot(existing.getDoctorScheduleId());
+            } catch (Exception ignored) {}
+        }
+
+        existing.setStatus(newStatus);
         Appointment saved = appointmentRepository.save(existing);
 
         AppointmentStatusHistory history = new AppointmentStatusHistory(
                 null,
                 saved,
                 oldStatus,
-                request.status(),
+                newStatus,
                 null,
                 (request.changedBy() != null && !request.changedBy().isBlank()) ? request.changedBy() : "Quản trị viên",
                 (request.changeReason() != null && !request.changeReason().isBlank()) ? request.changeReason() : "Cập nhật trạng thái lịch hẹn"
         );
         statusHistoryRepository.save(history);
 
-        appointmentHistoryProducer.sendAppointmentHistoryEvent(new AppointmentHistoryEvent(
+        publishAfterCommit(new AppointmentHistoryEvent(
                 saved.getId(),
                 saved.getPatientId(),
                 saved.getDoctorId(),
@@ -365,7 +483,7 @@ public class AppointmentService {
                 saved.getTotalFee(),
                 saved.getReason(),
                 "APPOINTMENT_STATUS_UPDATED",
-                java.time.LocalDateTime.now()
+                LocalDateTime.now()
         ));
 
         return toResponse(saved);
@@ -390,6 +508,14 @@ public class AppointmentService {
 
     public void delete(Long id) {
         Appointment existing = getEntityById(id);
+        if ("COMPLETED".equalsIgnoreCase(existing.getStatus()) || "CHECKED_IN".equalsIgnoreCase(existing.getStatus())) {
+            throw new BusinessException("Không thể xóa lịch hẹn đã tiếp nhận hoặc đã hoàn thành khám để bảo toàn lịch sử", HttpStatus.CONFLICT);
+        }
+        if (!"CANCELLED".equalsIgnoreCase(existing.getStatus()) && existing.getDoctorScheduleId() != null) {
+            try {
+                doctorClient.releaseSlot(existing.getDoctorScheduleId());
+            } catch (Exception ignored) {}
+        }
         appointmentDetailRepository.deleteAll(appointmentDetailRepository.findByAppointmentId(id));
         appointmentNoteRepository.deleteAll(appointmentNoteRepository.findByAppointmentId(id));
         statusHistoryRepository.deleteAll(statusHistoryRepository.findByAppointmentId(id));
