@@ -3,14 +3,19 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import ClientLayout from "../layouts/ClientLayout";
 import AdminLayout from "../layouts/AdminLayout";
 import HomePage from "../pages/client/HomePage";
+import AboutPage from "../pages/client/AboutPage";
+import ContactPage from "../pages/client/ContactPage";
 import SpecialtiesPage from "../pages/client/SpecialtiesPage";
+import SpecialtyDetailPage from "../pages/client/SpecialtyDetailPage";
 import DoctorsPage from "../pages/client/DoctorsPage";
 import DoctorDetailPage from "../pages/client/DoctorDetailPage";
 import ServicesPage from "../pages/client/ServicesPage";
+import ServiceDetailPage from "../pages/client/ServiceDetailPage";
 import PharmacyPage from "../pages/client/PharmacyPage";
 import BookingPage from "../pages/client/BookingPage";
 import BookingSuccessPage from "../pages/client/BookingSuccessPage";
 import MyAppointmentsPage from "../pages/client/MyAppointmentsPage";
+import PatientRecordsPage from "../pages/client/PatientRecordsPage";
 import DashboardPage from "../pages/admin/DashboardPage";
 import PatientsPage from "../pages/admin/PatientsPage";
 import PatientContactsPage from "../pages/admin/PatientContactsPage";
@@ -20,10 +25,15 @@ import SpecialtiesAdminPage from "../pages/admin/SpecialtiesAdminPage";
 import DoctorsAdminPage from "../pages/admin/DoctorsPage";
 import SchedulesPage from "../pages/admin/SchedulesPage";
 import ServicesAdminPage from "../pages/admin/ServicesPage";
+import EmployeesAdminPage from "../pages/admin/EmployeesAdminPage";
 import AppointmentsPage from "../pages/admin/AppointmentsPage";
 import AppointmentDetailsPage from "../pages/admin/AppointmentDetailsPage";
 import AppointmentNotesPage from "../pages/admin/AppointmentNotesPage";
 import StatusHistoriesPage from "../pages/admin/StatusHistoriesPage";
+import ExaminationsAdminPage from "../pages/admin/ExaminationsAdminPage";
+import MedicinesAdminPage from "../pages/admin/MedicinesAdminPage";
+import InvoicesAdminPage from "../pages/admin/InvoicesAdminPage";
+import ReportsAdminPage from "../pages/admin/ReportsAdminPage";
 import RoadmapPage from "../pages/admin/RoadmapPage";
 
 export default function AppRoutes() {
@@ -43,10 +53,14 @@ export default function AppRoutes() {
       {/* Giao diện Client (Medical Premium) */}
       <Route element={<ClientLayout selectedCount={selectedServices.length} />}>
         <Route path="/" element={<HomePage onQuickAddService={handleQuickAddService} />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/contact" element={<ContactPage />} />
         <Route path="/specialties" element={<SpecialtiesPage />} />
+        <Route path="/specialties/:id" element={<SpecialtyDetailPage onQuickAddService={handleQuickAddService} />} />
         <Route path="/doctors" element={<DoctorsPage />} />
         <Route path="/doctors/:id" element={<DoctorDetailPage />} />
         <Route path="/services" element={<ServicesPage onQuickAddService={handleQuickAddService} />} />
+        <Route path="/services/:id" element={<ServiceDetailPage onQuickAddService={handleQuickAddService} />} />
         <Route path="/pharmacy" element={<PharmacyPage />} />
         <Route
           path="/booking"
@@ -59,6 +73,7 @@ export default function AppRoutes() {
         />
         <Route path="/booking-success" element={<BookingSuccessPage />} />
         <Route path="/appointments" element={<MyAppointmentsPage />} />
+        <Route path="/my-records" element={<PatientRecordsPage />} />
       </Route>
 
       {/* Giao diện Admin */}
@@ -72,7 +87,12 @@ export default function AppRoutes() {
         <Route path="doctors" element={<DoctorsAdminPage />} />
         <Route path="schedules" element={<SchedulesPage />} />
         <Route path="services" element={<ServicesAdminPage />} />
+        <Route path="employees" element={<EmployeesAdminPage />} />
         <Route path="appointments" element={<AppointmentsPage />} />
+        <Route path="examinations" element={<ExaminationsAdminPage />} />
+        <Route path="medicines" element={<MedicinesAdminPage />} />
+        <Route path="invoices" element={<InvoicesAdminPage />} />
+        <Route path="reports" element={<ReportsAdminPage />} />
         <Route path="appointment-details" element={<AppointmentDetailsPage />} />
         <Route path="appointment-notes" element={<AppointmentNotesPage />} />
         <Route path="status-histories" element={<StatusHistoriesPage />} />

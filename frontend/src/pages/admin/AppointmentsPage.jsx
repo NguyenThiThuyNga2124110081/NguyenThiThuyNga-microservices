@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Eye, Plus, Search, Trash2 } from "lucide-react";
+import { Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { appointmentService } from "../../services/appointmentService";
+import { patientService } from "../../services/patientService";
+import { doctorService } from "../../services/doctorService";
+import { medicalServiceApi } from "../../services/medicalServiceApi";
 import { extractApiError } from "../../utils/errorHelper";
 import { formatCurrency, formatDateTime } from "../../utils/formatters";
 import ErrorAlert from "../../components/ErrorAlert";
@@ -25,13 +28,29 @@ export default function AppointmentsPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
+  const [patients, setPatients] = useState([]);
+  const [doctors, setDoctors] = useState([]);
+  const [schedules, setSchedules] = useState([]);
+  const [medicalServices, setMedicalServices] = useState([]);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState({ patientId: "", doctorId: "", doctorScheduleId: "", medicalServiceId: "", appointmentDateTime: "", reason: "" });
+
   async function loadAppointments() {
     setLoading(true);
     try {
-      const data = await appointmentService.getAll();
-      setAppointments(data);
-    } catch (err) {
-      setErrorMessage(extractApiError(err, "Không thể tải danh sách lịch hẹn.").message);
+      const [appData, patRes, docRes, schRes, svcRes] = await Promise.allSettled([
+        appointmentService.getAll(),
+        patientService.getAll(),
+        doctorService.getAll(),
+        doctorService.getSchedules(),
+        medicalServiceApi.getAll()
+      ]);
+      if (appData.status === "fulfilled") setAppointments(appData.value);
+      else setErrorMessage(extractApiError(appData.reason, "Không thể tải danh sách lịch hẹn.").message);
+      if (patRes.status === "fulfilled") setPatients(patRes.value);
+      if (docRes.status === "fulfilled") setDoctors(docRes.value);
+      if (schRes.status === "fulfilled") setSchedules(schRes.value);
+      if (svcRes.status === "fulfilled") setMedicalServices(svcRes.value);
     } finally {
       setLoading(false);
     }
@@ -136,6 +155,86 @@ export default function AppointmentsPage() {
       <ErrorAlert errorMessage={errorMessage} />
       {successMsg && <div className="alert alert-success">{successMsg}</div>}
 
+      <div className="card" style={{ marginBottom: 20 }}>
+        <h3 style={{ fontSize: "1.02rem", color: "#142B50", marginBottom: 12, display: "flex", alignItems: "center", gap: 6 }}>
+          <Plus size={16} color="#2563EB" /> {editingId ? `Chỉnh sửa lịch hẹn #${editingId}` : "Tạo lịch hẹn khám mới"}
+        </h3>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setErrorMessage(""); setSuccessMsg("");
+            try {
+              const dt = form.appointmentDateTime.length === 16 ? `${form.appointmentDateTime}:00` : form.appointmentDateTime;
+              const payload = {
+                patientId: Number(form.patientId),
+                doctorId: Number(form.doctorId),
+                doctorScheduleId: form.doctorScheduleId ? Number(form.doctorScheduleId) : null,
+                appointmentDateTime: dt,
+                reason: form.reason || "Đặt lịch khám từ Admin",
+                items: [{ medicalServiceId: Number(form.medicalServiceId || medicalServices[0]?.id || 1), quantity: 1, symptoms: form.reason || "" }]
+              };
+              if (editingId) {
+                await appointmentService.update(editingId, payload);
+                setSuccessMsg(`Đã cập nhật lịch hẹn #${editingId} thành công!`);
+              } else {
+                await appointmentService.create(payload);
+                setSuccessMsg("Đã tạo lịch hẹn khám mới thành công!");
+              }
+              setEditingId(null);
+              setForm({ patientId: "", doctorId: "", doctorScheduleId: "", medicalServiceId: "", appointmentDateTime: "", reason: "" });
+              await loadAppointments();
+            } catch (err) {
+              setErrorMessage(extractApiError(err, "Không thể lưu lịch hẹn.").message);
+            }
+          }}
+        >
+          <div className="form-grid">
+            <div className="form-group">
+              <label>Bệnh nhân *</label>
+              <select value={form.patientId} onChange={(e) => setForm({ ...form, patientId: e.target.value })} required>
+                <option value="">-- Chọn bệnh nhân --</option>
+                {patients.map((p) => <option key={p.id} value={p.id}>#{p.id} - {p.fullName} ({p.phoneNumber})</option>)}
+              </select>
+            </div>
+            <div className="form-group">
+              <label>Bác sĩ khám *</label>
+              <select value={form.doctorId} onChange={(e) => setForm({ ...form, doctorId: e.target.value, doctorScheduleId: "" })} required>
+                <option value="">-- Chọn bác sĩ --</option>
+                {doctors.map((d) => <option key={d.id} value={d.id}>{d.fullName} ({d.specialty})</option>)}
+              </select>
+            </div>
+            <div className="form-group">
+              <label>Ca trực bác sĩ (tùy chọn)</label>
+              <select value={form.doctorScheduleId} onChange={(e) => setForm({ ...form, doctorScheduleId: e.target.value })}>
+                <option value="">-- Không gắn ca trực cụ thể --</option>
+                {schedules.filter((s) => !form.doctorId || String(s.doctorId) === String(form.doctorId)).map((s) => (
+                  <option key={s.id} value={s.id}>#{s.id} · {s.workDate} ({s.startTime}-{s.endTime}) [{s.status}]</option>
+                ))}
+              </select>
+            </div>
+            <div className="form-group">
+              <label>Dịch vụ khám *</label>
+              <select value={form.medicalServiceId} onChange={(e) => setForm({ ...form, medicalServiceId: e.target.value })} required>
+                <option value="">-- Chọn dịch vụ --</option>
+                {medicalServices.map((sv) => <option key={sv.id} value={sv.id}>{sv.name} ({formatCurrency(sv.price)})</option>)}
+              </select>
+            </div>
+            <div className="form-group">
+              <label>Ngày giờ khám *</label>
+              <input type="datetime-local" value={form.appointmentDateTime} onChange={(e) => setForm({ ...form, appointmentDateTime: e.target.value })} required />
+            </div>
+            <div className="form-group">
+              <label>Lý do khám</label>
+              <input value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} placeholder="Mô tả triệu chứng / yêu cầu khám..." />
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button type="submit" className="btn btn-primary btn-sm">{editingId ? "Lưu cập nhật" : "Tạo lịch hẹn"}</button>
+            {editingId && <button type="button" className="btn btn-outline btn-sm" onClick={() => { setEditingId(null); setForm({ patientId: "", doctorId: "", doctorScheduleId: "", medicalServiceId: "", appointmentDateTime: "", reason: "" }); }}>Hủy chỉnh sửa</button>}
+          </div>
+        </form>
+      </div>
+
       <div className="card" style={{ marginBottom: 24 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -156,6 +255,7 @@ export default function AppointmentsPage() {
               <option value="">Tất cả trạng thái</option>
               <option value="PENDING">Chờ xác nhận</option>
               <option value="CONFIRMED">Đã xác nhận</option>
+              <option value="CHECKED_IN">Đã tiếp nhận</option>
               <option value="COMPLETED">Hoàn thành</option>
               <option value="CANCELLED">Đã hủy</option>
             </select>
@@ -202,6 +302,7 @@ export default function AppointmentsPage() {
                       >
                         <option value="PENDING">PENDING</option>
                         <option value="CONFIRMED">CONFIRMED</option>
+                        <option value="CHECKED_IN">CHECKED_IN</option>
                         <option value="COMPLETED">COMPLETED</option>
                         <option value="CANCELLED">CANCELLED</option>
                       </select>
@@ -210,6 +311,24 @@ export default function AppointmentsPage() {
                       <div style={{ display: "flex", gap: 6 }}>
                         <button type="button" className="btn btn-outline btn-sm" onClick={() => handleViewDetails(app)}>
                           <Eye size={14} /> Chi tiết
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-pastel btn-sm"
+                          onClick={() => {
+                            setEditingId(app.id);
+                            setForm({
+                              patientId: app.patientId || "",
+                              doctorId: app.doctorId || "",
+                              doctorScheduleId: app.doctorScheduleId || "",
+                              medicalServiceId: app.details?.[0]?.medicalServiceId || medicalServices[0]?.id || 1,
+                              appointmentDateTime: (app.appointmentDateTime || "").slice(0, 16),
+                              reason: app.reason || ""
+                            });
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          }}
+                        >
+                          <Pencil size={14} /> Sửa
                         </button>
                         <button type="button" className="btn btn-danger btn-sm" onClick={() => setDeleteTargetId(app.id)}>
                           <Trash2 size={14} /> Xóa

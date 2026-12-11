@@ -23,7 +23,8 @@ export default function PatientsPage() {
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [selectedPatient, setSelectedPatient] = useState(null);
-  const [subDetails, setSubDetails] = useState({ addresses: [], contacts: [], histories: [], appointmentHistories: [] });
+  const [subDetails, setSubDetails] = useState({ addresses: [], contacts: [], histories: [], insurances: [], appointmentHistories: [] });
+  const [insForm, setInsForm] = useState({ insuranceNumber: "", providerName: "BHXH TP. Hồ Chí Minh", coveragePercent: 80, validFrom: "2026-01-01", validTo: "2027-12-31" });
   const [loading, setLoading] = useState(true);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
   const [errorMessage, setErrorMessage] = useState("");
@@ -105,15 +106,35 @@ export default function PatientsPage() {
   const handleViewDetail = async (p) => {
     setSelectedPatient(p);
     try {
-      const [addresses, contacts, histories, appointmentHistories] = await Promise.all([
+      const [addresses, contacts, histories, insurances, appointmentHistories] = await Promise.all([
         patientService.getAddressesByPatient(p.id),
         patientService.getContactsByPatient(p.id),
         patientService.getMedicalHistoriesByPatient(p.id),
+        patientService.getInsurancesByPatient(p.id).catch(() => []),
         patientService.getAppointmentHistoriesByPatient(p.id).catch(() => [])
       ]);
-      setSubDetails({ addresses, contacts, histories, appointmentHistories });
+      setSubDetails({ addresses, contacts, histories, insurances, appointmentHistories });
     } catch {
-      setSubDetails({ addresses: [], contacts: [], histories: [], appointmentHistories: [] });
+      setSubDetails({ addresses: [], contacts: [], histories: [], insurances: [], appointmentHistories: [] });
+    }
+  };
+
+  const handleAddInsurance = async (e) => {
+    e.preventDefault();
+    if (!selectedPatient) return;
+    setErrorMessage("");
+    setSuccessMsg("");
+    try {
+      await patientService.createInsurance({
+        patientId: selectedPatient.id,
+        ...insForm,
+        coveragePercent: Number(insForm.coveragePercent)
+      });
+      setSuccessMsg("Đã thêm thẻ bảo hiểm y tế thành công!");
+      setInsForm({ insuranceNumber: "", providerName: "BHXH TP. Hồ Chí Minh", coveragePercent: 80, validFrom: "2026-01-01", validTo: "2027-12-31" });
+      await handleViewDetail(selectedPatient);
+    } catch (err) {
+      setErrorMessage(extractApiError(err, "Không thể thêm thẻ BHYT.").message);
     }
   };
 
@@ -351,6 +372,26 @@ export default function PatientsPage() {
                 ))
               )}
             </div>
+          </div>
+
+          <div style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "#F0FDF4", border: "1px solid #BBF7D0" }}>
+            <h4 style={{ fontSize: "0.94rem", color: "#142B50", marginBottom: 8 }}>
+              Thẻ Bảo hiểm Y tế ({subDetails.insurances?.length || 0})
+            </h4>
+            {(subDetails.insurances || []).map((ins) => (
+              <div key={ins.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.85rem", marginBottom: 6 }}>
+                <span>• Số thẻ: <strong>{ins.insuranceNumber}</strong> ({ins.providerName}) — Hưởng <strong>{ins.coveragePercent}%</strong> (HSD: {formatDate(ins.validTo)})</span>
+                <button type="button" className="btn btn-outline btn-sm" onClick={async () => { await patientService.deleteInsurance(ins.id); await handleViewDetail(selectedPatient); }}>Xóa</button>
+              </div>
+            ))}
+            <form onSubmit={handleAddInsurance} style={{ display: "grid", gridTemplateColumns: "1.2fr 1.4fr 0.6fr 0.9fr 0.9fr auto", gap: 8, marginTop: 10 }}>
+              <input value={insForm.insuranceNumber} onChange={(e) => setInsForm({ ...insForm, insuranceNumber: e.target.value })} placeholder="Số thẻ BHYT *" required />
+              <input value={insForm.providerName} onChange={(e) => setInsForm({ ...insForm, providerName: e.target.value })} placeholder="Nơi cấp BHYT *" required />
+              <input type="number" min="0" max="100" value={insForm.coveragePercent} onChange={(e) => setInsForm({ ...insForm, coveragePercent: e.target.value })} placeholder="%" required />
+              <input type="date" value={insForm.validFrom} onChange={(e) => setInsForm({ ...insForm, validFrom: e.target.value })} required />
+              <input type="date" value={insForm.validTo} onChange={(e) => setInsForm({ ...insForm, validTo: e.target.value })} required />
+              <button type="submit" className="btn btn-primary btn-sm">Thêm BHYT</button>
+            </form>
           </div>
 
           <div style={{ marginTop: 16, padding: 14, borderRadius: 12, background: "#EFF6FF", border: "1px solid #BFDBFE" }}>

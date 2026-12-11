@@ -18,6 +18,9 @@ import { patientService } from "../../services/patientService";
 import { doctorService } from "../../services/doctorService";
 import { medicalServiceApi } from "../../services/medicalServiceApi";
 import { appointmentService } from "../../services/appointmentService";
+import { examinationService } from "../../services/examinationService";
+import { pharmacyService } from "../../services/pharmacyService";
+import { billingService } from "../../services/billingService";
 import { formatCurrency, formatDateTime } from "../../utils/formatters";
 import StatusBadge from "../../components/StatusBadge";
 import LoadingSpinner from "../../components/LoadingSpinner";
@@ -35,7 +38,11 @@ export default function DashboardPage() {
     services: [],
     appointments: [],
     notes: [],
-    histories: []
+    histories: [],
+    examinations: [],
+    medicines: [],
+    medicineAlerts: { lowStockMedicines: [], expiringMedicines: [], expiredMedicines: [] },
+    revenueStats: { totalRevenue: 0, clinicRevenue: 0, pharmacyRevenue: 0, paidInvoices: 0, totalInvoices: 0 }
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -45,15 +52,19 @@ export default function DashboardPage() {
     setError("");
     try {
       const [
-        patients,
-        doctors,
-        specialties,
-        schedules,
-        services,
-        appointments,
-        notes,
-        histories
-      ] = await Promise.all([
+        patientsRes,
+        doctorsRes,
+        specialtiesRes,
+        schedulesRes,
+        servicesRes,
+        appointmentsRes,
+        notesRes,
+        historiesRes,
+        examsRes,
+        medsRes,
+        alertsRes,
+        revRes
+      ] = await Promise.allSettled([
         patientService.getAll(),
         doctorService.getAll(),
         doctorService.getSpecialties(),
@@ -61,10 +72,27 @@ export default function DashboardPage() {
         medicalServiceApi.getAll(),
         appointmentService.getAll(),
         appointmentService.getAllNotes(),
-        appointmentService.getAllStatusHistories()
+        appointmentService.getAllStatusHistories(),
+        examinationService.getAll(),
+        pharmacyService.getAllMedicines(),
+        pharmacyService.getAlerts(20, 60),
+        billingService.getStatistics({ period: "MONTH" })
       ]);
 
-      setData({ patients, doctors, specialties, schedules, services, appointments, notes, histories });
+      setData({
+        patients: patientsRes.status === "fulfilled" ? patientsRes.value : [],
+        doctors: doctorsRes.status === "fulfilled" ? doctorsRes.value : [],
+        specialties: specialtiesRes.status === "fulfilled" ? specialtiesRes.value : [],
+        schedules: schedulesRes.status === "fulfilled" ? schedulesRes.value : [],
+        services: servicesRes.status === "fulfilled" ? servicesRes.value : [],
+        appointments: appointmentsRes.status === "fulfilled" ? appointmentsRes.value : [],
+        notes: notesRes.status === "fulfilled" ? notesRes.value : [],
+        histories: historiesRes.status === "fulfilled" ? historiesRes.value : [],
+        examinations: examsRes.status === "fulfilled" ? examsRes.value : [],
+        medicines: medsRes.status === "fulfilled" ? medsRes.value : [],
+        medicineAlerts: alertsRes.status === "fulfilled" ? alertsRes.value : { lowStockMedicines: [], expiringMedicines: [], expiredMedicines: [] },
+        revenueStats: revRes.status === "fulfilled" ? revRes.value : { totalRevenue: 0, clinicRevenue: 0, pharmacyRevenue: 0, paidInvoices: 0, totalInvoices: 0 }
+      });
     } catch {
       setError("Không thể tổng hợp đầy đủ dữ liệu từ các dịch vụ hệ thống. Vui lòng kiểm tra kết nối backend.");
     } finally {
@@ -79,7 +107,11 @@ export default function DashboardPage() {
   if (loading) return <LoadingSpinner text="Đang tổng hợp dữ liệu quản trị..." />;
   if (error) return <ErrorState message={error} onRetry={loadDashboard} />;
 
-  const { patients, doctors, specialties, schedules, services, appointments, notes, histories } = data;
+  const { patients, doctors, specialties, schedules, services, appointments, notes, histories, examinations, medicines, medicineAlerts, revenueStats } = data;
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayAppsCount = appointments.filter((a) => (a.appointmentDateTime || "").startsWith(todayStr)).length;
+  const lowStockCount = medicineAlerts?.lowStockMedicines?.length || 0;
+  const expiringCount = (medicineAlerts?.expiringMedicines?.length || 0) + (medicineAlerts?.expiredMedicines?.length || 0);
 
   const pendingApps = appointments.filter((a) => a.status === "PENDING");
   const confirmedApps = appointments.filter((a) => a.status === "CONFIRMED");
@@ -133,10 +165,10 @@ export default function DashboardPage() {
   const statCards = [
     { label: "Bệnh nhân", value: patients.length, sub: "Hồ sơ đang lưu", icon: Users, color: "#2563EB" },
     { label: "Bác sĩ", value: doctors.length, sub: `${doctors.filter((d) => d.isActive !== false).length} đang hoạt động`, icon: Stethoscope, color: "#0EA5E9" },
-    { label: "Chuyên khoa", value: specialties.length, sub: "Danh mục phòng khám", icon: FolderKanban, color: "#0284C7" },
-    { label: "Tổng lịch hẹn", value: appointments.length, sub: `${completedApps.length} đã hoàn thành`, icon: CalendarCheck, color: "#16A34A" },
-    { label: "Chờ xác nhận", value: pendingApps.length, sub: `${confirmedApps.length} đã xác nhận`, icon: Clock, color: "#D97706" },
-    { label: "Dịch vụ y tế", value: services.length, sub: "Đang cung cấp", icon: ClipboardList, color: "#6366F1" }
+    { label: "Tổng lịch hẹn", value: appointments.length, sub: `${todayAppsCount} lịch trong ngày · ${completedApps.length} xong`, icon: CalendarCheck, color: "#16A34A" },
+    { label: "Lượt khám bệnh", value: examinations.length, sub: `${services.length} dịch vụ · ${specialties.length} khoa`, icon: Activity, color: "#0284C7" },
+    { label: "Kho thuốc", value: medicines.length, sub: `${lowStockCount} sắp hết · ${expiringCount} cận hạn`, icon: ClipboardList, color: "#D97706" },
+    { label: "Doanh thu thực thu", value: formatCurrency(revenueStats?.totalRevenue || totalRevenue), sub: `${revenueStats?.paidInvoices || 0} hóa đơn đã thu`, icon: FolderKanban, color: "#6366F1" }
   ];
 
   return (
@@ -319,8 +351,14 @@ export default function DashboardPage() {
         <Link to="/admin/services" className="admin-quick-btn">
           <ClipboardList size={18} color="#2563EB" /> Dịch vụ khám bệnh
         </Link>
-        <Link to="/admin/roadmap" className="admin-quick-btn">
-          <FolderKanban size={18} color="#2563EB" /> Quầy thuốc &amp; Lộ trình
+        <Link to="/admin/examinations" className="admin-quick-btn">
+          <Activity size={18} color="#2563EB" /> Khám &amp; Kê đơn
+        </Link>
+        <Link to="/admin/medicines" className="admin-quick-btn">
+          <FolderKanban size={18} color="#2563EB" /> Quầy thuốc &amp; Kho
+        </Link>
+        <Link to="/admin/invoices" className="admin-quick-btn">
+          <FileText size={18} color="#2563EB" /> Hóa đơn &amp; Thu ngân
         </Link>
       </div>
 

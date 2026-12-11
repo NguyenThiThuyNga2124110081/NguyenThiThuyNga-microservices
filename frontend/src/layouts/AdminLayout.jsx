@@ -14,9 +14,13 @@ import {
   History,
   LayoutDashboard,
   Map,
+  Pill,
+  Receipt,
   Search,
   Stethoscope,
-  Users
+  UserCog,
+  Users,
+  BarChart3
 } from "lucide-react";
 import { appointmentService } from "../services/appointmentService";
 import clinicFacilityImg from "../assets/images/clinic-waiting.jpg";
@@ -84,10 +88,16 @@ export default function AdminLayout() {
         <NavLink to="/admin/services" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
           <ClipboardList size={17} /> Dịch vụ y tế
         </NavLink>
+        <NavLink to="/admin/employees" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
+          <UserCog size={17} /> Nhân viên &amp; Chức vụ
+        </NavLink>
 
-        <div className="admin-nav-group-label">Lịch hẹn &amp; Nhật ký</div>
+        <div className="admin-nav-group-label">Lịch hẹn &amp; Khám bệnh</div>
         <NavLink to="/admin/appointments" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
           <CalendarCheck size={17} /> Lịch hẹn khám
+        </NavLink>
+        <NavLink to="/admin/examinations" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
+          <HeartPulse size={17} /> Khám bệnh &amp; Đơn thuốc
         </NavLink>
         <NavLink to="/admin/appointment-details" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
           <FileText size={17} /> Chi tiết dịch vụ hẹn
@@ -97,6 +107,17 @@ export default function AdminLayout() {
         </NavLink>
         <NavLink to="/admin/status-histories" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
           <History size={17} /> Lịch sử trạng thái
+        </NavLink>
+
+        <div className="admin-nav-group-label">Quầy thuốc &amp; Tài chính</div>
+        <NavLink to="/admin/medicines" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
+          <Pill size={17} /> Quầy thuốc &amp; Kho
+        </NavLink>
+        <NavLink to="/admin/invoices" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
+          <Receipt size={17} /> Hóa đơn &amp; Thanh toán
+        </NavLink>
+        <NavLink to="/admin/reports" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
+          <BarChart3 size={17} /> Báo cáo thống kê
         </NavLink>
 
         <div className="admin-nav-group-label">Hệ thống</div>
