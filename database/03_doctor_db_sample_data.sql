@@ -70,3 +70,30 @@ INSERT INTO `medical_services` (`id`, `name`, `specialty`, `price`, `duration_mi
 ON DUPLICATE KEY UPDATE
     `name` = VALUES(`name`),
     `price` = VALUES(`price`);
+
+-- 5. Bảng employees (Quản lý nhân viên & chức vụ phòng khám - Doctor/Employee Service)
+CREATE TABLE IF NOT EXISTS `employees` (
+    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+    `employee_code` VARCHAR(30) NOT NULL UNIQUE,
+    `full_name` VARCHAR(100) NOT NULL,
+    `role` VARCHAR(40) NOT NULL,
+    `department` VARCHAR(100),
+    `phone_number` VARCHAR(20),
+    `email` VARCHAR(100),
+    `username` VARCHAR(60) NOT NULL UNIQUE,
+    `account_status` VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+    `created_at` DATETIME(6) NOT NULL,
+    `updated_at` DATETIME(6) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `employees` (`id`, `employee_code`, `full_name`, `role`, `department`, `phone_number`, `email`, `username`, `account_status`, `created_at`, `updated_at`) VALUES
+(1, 'NV-001', 'Nguyễn Thị Thúy Nga', 'ADMIN', 'Ban Giám Đốc', '0909000001', 'nga.admin@medicare.vn', 'admin_nga', 'ACTIVE', NOW(), NOW()),
+(2, 'NV-002', 'BS.CKII Trần Văn Minh', 'DOCTOR', 'Khoa Tim Mạch', '0903111222', 'minh.tran@clinic.com', 'bs_minh', 'ACTIVE', NOW(), NOW()),
+(3, 'NV-003', 'ThS.BS Lê Thị Lan', 'DOCTOR', 'Khoa Da Liễu', '0903222333', 'lan.le@clinic.com', 'bs_lan', 'ACTIVE', NOW(), NOW()),
+(4, 'NV-004', 'DS. Nguyễn Ngọc Thảo', 'PHARMACIST', 'Quầy Thuốc MediCare', '0908111222', 'thao.duocsi@medicare.vn', 'ds_thao', 'ACTIVE', NOW(), NOW()),
+(5, 'NV-005', 'Trần Minh Anh', 'RECEPTIONIST', 'Quầy Tiếp Nhận', '0908333444', 'anh.letan@medicare.vn', 'letan_anh', 'ACTIVE', NOW(), NOW()),
+(6, 'NV-006', 'Lê Hoàng Phương', 'CASHIER', 'Phòng Tài Chính - Thu Ngân', '0908555666', 'phuong.thungan@medicare.vn', 'thungan_phuong', 'ACTIVE', NOW(), NOW()),
+(7, 'NV-007', 'DS. Phạm Quốc Bảo', 'PHARMACIST', 'Kho Dược Lâm Sàng', '0908777888', 'bao.duocsi@medicare.vn', 'ds_bao', 'ACTIVE', NOW(), NOW())
+ON DUPLICATE KEY UPDATE
+    `full_name` = VALUES(`full_name`),
+    `department` = VALUES(`department`);

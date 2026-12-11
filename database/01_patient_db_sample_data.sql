@@ -21,28 +21,66 @@ INSERT INTO `patients` (`id`, `full_name`, `date_of_birth`, `gender`, `identity_
 (19, 'Nguyễn Mai Linh', '1999-10-01', 'Nữ', '079199010123', '0990123456', 'linh.nguyen@gmail.com', NOW(), NOW())
 ON DUPLICATE KEY UPDATE 
     `full_name` = VALUES(`full_name`),
-    `gender` = VALUES(`gender`);
+    `gender` = VALUES(`gender`),
+    `phone_number` = VALUES(`phone_number`),
+    `email` = VALUES(`email`);
 
 -- 2. Bảng patient_contacts (Liên hệ người thân có dấu tiếng Việt)
-INSERT INTO `patient_contacts` (`patient_id`, `contact_name`, `relationship`, `phone_number`) VALUES
-(10, 'Nguyễn Văn Bình', 'Bố', '0901111222'),
-(11, 'Trần Văn Cảnh', 'Chồng', '0912222333'),
-(12, 'Lê Thị Đào', 'Vợ', '0923333444'),
-(13, 'Phạm Văn Giang', 'Anh trai', '0934444555'),
-(14, 'Hoàng Thị Hoa', 'Vợ', '0945555666');
+INSERT INTO `patient_contacts` (`id`, `patient_id`, `contact_name`, `relationship`, `phone_number`) VALUES
+(3, 10, 'Nguyễn Văn Bình', 'Bố', '0901111222'),
+(4, 11, 'Trần Văn Cảnh', 'Chồng', '0912222333'),
+(5, 12, 'Lê Thị Đào', 'Vợ', '0923333444'),
+(6, 13, 'Phạm Văn Giang', 'Anh trai', '0934444555'),
+(7, 14, 'Hoàng Thị Hoa', 'Vợ', '0945555666')
+ON DUPLICATE KEY UPDATE
+    `contact_name` = VALUES(`contact_name`),
+    `relationship` = VALUES(`relationship`);
 
 -- 3. Bảng patient_addresses (Địa chỉ bệnh nhân có dấu tiếng Việt)
-INSERT INTO `patient_addresses` (`patient_id`, `address_line`, `ward`, `district`, `city`, `is_default`) VALUES
-(10, '123 Nguyễn Trãi', 'Phường 2', 'Quận 5', 'TP. Hồ Chí Minh', 1),
-(11, '456 Lê Duẩn', 'Phường Bến Nghé', 'Quận 1', 'TP. Hồ Chí Minh', 1),
-(12, '789 Cách Mạng Tháng 8', 'Phường 7', 'Quận Tân Bình', 'TP. Hồ Chí Minh', 1),
-(13, '12 Trần Phú', 'Phường 4', 'Quận 5', 'TP. Hồ Chí Minh', 1),
-(14, '34 Hoàng Diệu', 'Phường 12', 'Quận 4', 'TP. Hồ Chí Minh', 1);
+INSERT INTO `patient_addresses` (`id`, `patient_id`, `address_line`, `ward`, `district`, `city`, `is_default`) VALUES
+(3, 10, '123 Nguyễn Trãi', 'Phường 2', 'Quận 5', 'TP. Hồ Chí Minh', 1),
+(4, 11, '456 Lê Duẩn', 'Phường Bến Nghé', 'Quận 1', 'TP. Hồ Chí Minh', 1),
+(5, 12, '789 Cách Mạng Tháng 8', 'Phường 7', 'Quận Tân Bình', 'TP. Hồ Chí Minh', 1),
+(6, 13, '12 Trần Phú', 'Phường 4', 'Quận 5', 'TP. Hồ Chí Minh', 1),
+(7, 14, '34 Hoàng Diệu', 'Phường 12', 'Quận 4', 'TP. Hồ Chí Minh', 1)
+ON DUPLICATE KEY UPDATE
+    `address_line` = VALUES(`address_line`),
+    `ward` = VALUES(`ward`),
+    `district` = VALUES(`district`),
+    `city` = VALUES(`city`);
 
 -- 4. Bảng patient_medical_histories (Tiền sử bệnh án có dấu tiếng Việt)
-INSERT INTO `patient_medical_histories` (`patient_id`, `condition_name`, `diagnosed_date`, `notes`) VALUES
-(10, 'Tăng huyết áp', '2021-05-10', 'Đang dùng thuốc hạ áp định kỳ'),
-(11, 'Dị ứng phấn hoa', '2019-03-15', 'Tránh tiếp xúc mùa hoa nở'),
-(12, 'Viêm dạ dày HP(+)', '2022-08-20', 'Đã điều trị xong liệu trình kháng sinh'),
-(14, 'Đái tháo đường Type 2', '2020-01-11', 'Tiêm insulin và kiêng đường'),
-(16, 'Hen phế quản', '2015-11-02', 'Có bình xịt Ventolin phòng cơn cấp');
+INSERT INTO `patient_medical_histories` (`id`, `patient_id`, `condition_name`, `diagnosed_date`, `notes`) VALUES
+(3, 10, 'Tăng huyết áp', '2021-05-10', 'Đang dùng thuốc hạ áp định kỳ'),
+(4, 11, 'Dị ứng phấn hoa', '2019-03-15', 'Tránh tiếp xúc mùa hoa nở'),
+(5, 12, 'Viêm dạ dày HP(+)', '2022-08-20', 'Đã điều trị xong liệu trình kháng sinh'),
+(6, 14, 'Đái tháo đường Type 2', '2020-01-11', 'Tiêm insulin và kiêng đường'),
+(7, 16, 'Hen phế quản', '2015-11-02', 'Có bình xịt Ventolin phòng cơn cấp')
+ON DUPLICATE KEY UPDATE
+    `condition_name` = VALUES(`condition_name`),
+    `notes` = VALUES(`notes`);
+
+-- 5. Bảng patient_insurances (Thẻ bảo hiểm y tế bệnh nhân - Hoàn thiện Patient Service)
+CREATE TABLE IF NOT EXISTS `patient_insurances` (
+    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+    `patient_id` BIGINT NOT NULL,
+    `insurance_number` VARCHAR(50) NOT NULL UNIQUE,
+    `provider_name` VARCHAR(150) NOT NULL,
+    `coverage_percent` INT NOT NULL,
+    `valid_from` DATE NOT NULL,
+    `valid_to` DATE NOT NULL,
+    `is_active` BIT(1) NOT NULL DEFAULT b'1',
+    `created_at` DATETIME(6),
+    `updated_at` DATETIME(6),
+    CONSTRAINT `fk_ins_patient` FOREIGN KEY (`patient_id`) REFERENCES `patients`(`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `patient_insurances` (`id`, `patient_id`, `insurance_number`, `provider_name`, `coverage_percent`, `valid_from`, `valid_to`, `is_active`, `created_at`, `updated_at`) VALUES
+(1, 10, 'DN4790100123456', 'BHXH TP. Hồ Chí Minh - Quận 5', 80, '2026-01-01', '2027-12-31', 1, NOW(), NOW()),
+(2, 11, 'HS4790100234567', 'BHXH TP. Hồ Chí Minh - Quận 1', 80, '2026-01-01', '2027-12-31', 1, NOW(), NOW()),
+(3, 12, 'DN4790100345678', 'BHXH Quận Tân Bình', 80, '2026-01-01', '2027-06-30', 1, NOW(), NOW()),
+(4, 14, 'HT3790100567890', 'BHXH Quận 4 (Hưu trí)', 95, '2026-01-01', '2028-12-31', 1, NOW(), NOW()),
+(5, 16, 'GD4790100789012', 'BHXH Gia đình TP.HCM', 80, '2026-03-01', '2027-03-01', 1, NOW(), NOW())
+ON DUPLICATE KEY UPDATE
+    `provider_name` = VALUES(`provider_name`),
+    `coverage_percent` = VALUES(`coverage_percent`);
