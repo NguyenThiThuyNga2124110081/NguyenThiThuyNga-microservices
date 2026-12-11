@@ -1,9 +1,11 @@
 package com.example.appointmentservice.exception;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.FieldError;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.client.HttpClientErrorException;
@@ -16,7 +18,6 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // Xử lý lỗi không tìm thấy dữ liệu nội bộ
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<?> handleNotFound(ResourceNotFoundException ex) {
         return ResponseEntity
@@ -24,7 +25,20 @@ public class GlobalExceptionHandler {
                 .body(Map.of("message", ex.getMessage()));
     }
 
-    // Xử lý lỗi không tìm thấy dữ liệu tại Service phụ thuộc (Lab 03 - Mục 7)
+    @ExceptionHandler(DuplicateResourceException.class)
+    public ResponseEntity<?> handleDuplicate(DuplicateResourceException ex) {
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(BusinessException.class)
+    public ResponseEntity<?> handleBusiness(BusinessException ex) {
+        return ResponseEntity
+                .status(ex.getStatus())
+                .body(Map.of("message", ex.getMessage()));
+    }
+
     @ExceptionHandler(HttpClientErrorException.NotFound.class)
     public ResponseEntity<?> handleRemoteNotFound(HttpClientErrorException.NotFound ex) {
         return ResponseEntity
@@ -32,7 +46,13 @@ public class GlobalExceptionHandler {
                 .body(Map.of("message", "Không tìm thấy dữ liệu tại Service phụ thuộc"));
     }
 
-    // Xử lý lỗi không thể kết nối đến Service phụ thuộc (Lab 03 - Mục 7)
+    @ExceptionHandler(HttpClientErrorException.class)
+    public ResponseEntity<?> handleRemoteClientError(HttpClientErrorException ex) {
+        return ResponseEntity
+                .status(ex.getStatusCode())
+                .body(Map.of("message", "Dữ liệu hoặc trạng thái không hợp lệ tại Service phụ thuộc"));
+    }
+
     @ExceptionHandler(ResourceAccessException.class)
     public ResponseEntity<?> handleServiceUnavailable(ResourceAccessException ex) {
         return ResponseEntity
@@ -40,15 +60,13 @@ public class GlobalExceptionHandler {
                 .body(Map.of("message", "Không thể kết nối đến Service phụ thuộc"));
     }
 
-    // Xử lý lỗi Service phụ thuộc trả về lỗi không mong đợi (Lab 03 - Mục 7)
     @ExceptionHandler(HttpServerErrorException.class)
-    public ResponseEntity<?> handleRemoteServerError(HttpServerErrorException ex) {
+    public ResponseEntity<?> handleBadGateway(HttpServerErrorException ex) {
         return ResponseEntity
                 .status(HttpStatus.BAD_GATEWAY)
                 .body(Map.of("message", "Service phụ thuộc trả về lỗi không mong đợi"));
     }
 
-    // Xử lý lỗi Validation
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<?> handleValidation(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new HashMap<>();
@@ -63,7 +81,20 @@ public class GlobalExceptionHandler {
                 ));
     }
 
-    // Xử lý lỗi logic/tham số không hợp lệ
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<?> handleUnreadable(HttpMessageNotReadableException ex) {
+        return ResponseEntity
+                .badRequest()
+                .body(Map.of("message", "Dữ liệu JSON đầu vào không đúng định dạng"));
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<?> handleMissingParam(MissingServletRequestParameterException ex) {
+        return ResponseEntity
+                .badRequest()
+                .body(Map.of("message", "Thiếu tham số bắt buộc: " + ex.getParameterName()));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<?> handleIllegalArgument(IllegalArgumentException ex) {
         return ResponseEntity
@@ -71,7 +102,13 @@ public class GlobalExceptionHandler {
                 .body(Map.of("message", ex.getMessage()));
     }
 
-    // Xử lý các lỗi ngoại lệ khác
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<?> handleDataIntegrity(DataIntegrityViolationException ex) {
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(Map.of("message", "Dữ liệu bị trùng hoặc vi phạm ràng buộc trong cơ sở dữ liệu"));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<?> handleGeneralException(Exception ex) {
         return ResponseEntity

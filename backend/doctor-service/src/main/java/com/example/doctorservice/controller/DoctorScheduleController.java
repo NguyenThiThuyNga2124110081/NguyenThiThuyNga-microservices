@@ -41,6 +41,11 @@ public class DoctorScheduleController {
         return ResponseEntity.ok(scheduleService.getByDoctorId(doctorId));
     }
 
+    @GetMapping("/doctor/{doctorId}/available")
+    public ResponseEntity<List<DoctorScheduleResponse>> getAvailableByDoctorId(@PathVariable Long doctorId) {
+        return ResponseEntity.ok(scheduleService.getAvailableByDoctorId(doctorId));
+    }
+
     @PostMapping
     public ResponseEntity<DoctorScheduleResponse> create(@Valid @RequestBody DoctorScheduleRequest request) {
         DoctorScheduleResponse created = scheduleService.create(request);
@@ -55,6 +60,11 @@ public class DoctorScheduleController {
     @PostMapping("/{id}/book")
     public ResponseEntity<DoctorScheduleResponse> bookSlot(@PathVariable Long id) {
         return ResponseEntity.ok(scheduleService.bookSlot(id));
+    }
+
+    @PostMapping("/{id}/release")
+    public ResponseEntity<DoctorScheduleResponse> releaseSlot(@PathVariable Long id) {
+        return ResponseEntity.ok(scheduleService.releaseSlot(id));
     }
 
     @DeleteMapping("/{id}")

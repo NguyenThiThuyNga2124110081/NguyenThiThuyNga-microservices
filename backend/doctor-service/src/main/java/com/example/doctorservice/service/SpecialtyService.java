@@ -3,7 +3,11 @@ package com.example.doctorservice.service;
 import com.example.doctorservice.dto.SpecialtyRequest;
 import com.example.doctorservice.dto.SpecialtyResponse;
 import com.example.doctorservice.entity.Specialty;
+import com.example.doctorservice.exception.BusinessException;
+import com.example.doctorservice.exception.DuplicateResourceException;
 import com.example.doctorservice.exception.ResourceNotFoundException;
+import com.example.doctorservice.repository.DoctorRepository;
+import com.example.doctorservice.repository.MedicalServiceRepository;
 import com.example.doctorservice.repository.SpecialtyRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,9 +19,15 @@ import java.util.List;
 public class SpecialtyService {
 
     private final SpecialtyRepository specialtyRepository;
+    private final DoctorRepository doctorRepository;
+    private final MedicalServiceRepository medicalServiceRepository;
 
-    public SpecialtyService(SpecialtyRepository specialtyRepository) {
+    public SpecialtyService(SpecialtyRepository specialtyRepository,
+                            DoctorRepository doctorRepository,
+                            MedicalServiceRepository medicalServiceRepository) {
         this.specialtyRepository = specialtyRepository;
+        this.doctorRepository = doctorRepository;
+        this.medicalServiceRepository = medicalServiceRepository;
     }
 
     public SpecialtyResponse toResponse(Specialty s) {
@@ -46,7 +56,7 @@ public class SpecialtyService {
 
     public SpecialtyResponse create(SpecialtyRequest request) {
         if (specialtyRepository.existsByNameIgnoreCase(request.name().trim())) {
-            throw new IllegalArgumentException("Chuyên khoa '" + request.name() + "' đã tồn tại");
+            throw new DuplicateResourceException("Chuyên khoa '" + request.name() + "' đã tồn tại");
         }
         Specialty specialty = new Specialty(
                 null,
@@ -64,7 +74,7 @@ public class SpecialtyService {
 
         if (!existing.getName().equalsIgnoreCase(request.name().trim())
                 && specialtyRepository.existsByNameIgnoreCase(request.name().trim())) {
-            throw new IllegalArgumentException("Chuyên khoa '" + request.name() + "' đã tồn tại");
+            throw new DuplicateResourceException("Chuyên khoa '" + request.name() + "' đã tồn tại");
         }
 
         existing.setName(request.name().trim());
@@ -79,6 +89,11 @@ public class SpecialtyService {
     public void delete(Long id) {
         Specialty existing = specialtyRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy chuyên khoa với ID: " + id));
+        boolean hasDoctors = doctorRepository.existsBySpecialtyIgnoreCase(existing.getName());
+        boolean hasServices = !medicalServiceRepository.findBySpecialty(existing.getName()).isEmpty();
+        if (hasDoctors || hasServices) {
+            throw new BusinessException("Không thể xóa chuyên khoa '" + existing.getName() + "' vì đang có bác sĩ hoặc dịch vụ y tế thuộc chuyên khoa này");
+        }
         specialtyRepository.delete(existing);
     }
 }

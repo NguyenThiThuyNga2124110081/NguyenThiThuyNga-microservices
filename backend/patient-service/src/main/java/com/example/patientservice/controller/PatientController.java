@@ -1,5 +1,6 @@
 package com.example.patientservice.controller;
 
+import com.example.patientservice.dto.PageResponse;
 import com.example.patientservice.dto.PatientRequest;
 import com.example.patientservice.dto.PatientResponse;
 import com.example.patientservice.service.PatientService;
@@ -9,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/patients")
@@ -25,9 +27,25 @@ public class PatientController {
         return ResponseEntity.ok(patientService.getAll());
     }
 
+    @GetMapping("/search")
+    public ResponseEntity<PageResponse<PatientResponse>> search(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String gender,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir) {
+        return ResponseEntity.ok(patientService.search(keyword, gender, page, size, sortBy, sortDir));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<PatientResponse> getById(@PathVariable Long id) {
         return ResponseEntity.ok(patientService.getById(id));
+    }
+
+    @GetMapping("/{id}/exists")
+    public ResponseEntity<Map<String, Object>> exists(@PathVariable Long id) {
+        return ResponseEntity.ok(patientService.checkExists(id));
     }
 
     @GetMapping("/lookup")

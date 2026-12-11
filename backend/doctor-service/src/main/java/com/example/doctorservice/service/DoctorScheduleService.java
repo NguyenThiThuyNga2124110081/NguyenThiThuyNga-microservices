@@ -4,9 +4,12 @@ import com.example.doctorservice.dto.DoctorScheduleRequest;
 import com.example.doctorservice.dto.DoctorScheduleResponse;
 import com.example.doctorservice.entity.Doctor;
 import com.example.doctorservice.entity.DoctorSchedule;
+import com.example.doctorservice.exception.BusinessException;
+import com.example.doctorservice.exception.DuplicateResourceException;
 import com.example.doctorservice.exception.ResourceNotFoundException;
 import com.example.doctorservice.repository.DoctorRepository;
 import com.example.doctorservice.repository.DoctorScheduleRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +45,27 @@ public class DoctorScheduleService {
         );
     }
 
+    private void validateTimeAndOverlap(Long excludeScheduleId, DoctorScheduleRequest req) {
+        if (req.startTime() != null && req.endTime() != null && !req.startTime().isBefore(req.endTime())) {
+            throw new BusinessException("Giờ bắt đầu phải trước giờ kết thúc", HttpStatus.BAD_REQUEST);
+        }
+        List<DoctorSchedule> sameDaySchedules = scheduleRepository.findByDoctorIdAndWorkDate(req.doctorId(), req.workDate());
+        for (DoctorSchedule existing : sameDaySchedules) {
+            if (excludeScheduleId != null && excludeScheduleId.equals(existing.getId())) {
+                continue;
+            }
+            if (req.shift() != null && existing.getShift() != null && req.shift().equalsIgnoreCase(existing.getShift())) {
+                throw new DuplicateResourceException("Bác sĩ đã có lịch làm việc ca " + req.shift() + " ngày " + req.workDate());
+            }
+            if (req.startTime() != null && req.endTime() != null
+                    && existing.getStartTime() != null && existing.getEndTime() != null
+                    && req.startTime().isBefore(existing.getEndTime())
+                    && req.endTime().isAfter(existing.getStartTime())) {
+                throw new DuplicateResourceException("Bác sĩ đã có lịch làm việc trùng khung giờ (" + existing.getStartTime() + " - " + existing.getEndTime() + ") ngày " + req.workDate());
+            }
+        }
+    }
+
     @Transactional(readOnly = true)
     public List<DoctorScheduleResponse> getAll() {
         return scheduleRepository.findAll().stream().map(this::toResponse).toList();
@@ -70,12 +94,23 @@ public class DoctorScheduleService {
         return scheduleRepository.findByWorkDate(workDate).stream().map(this::toResponse).toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<DoctorScheduleResponse> getAvailableByDoctorId(Long doctorId) {
+        return scheduleRepository.findByDoctorId(doctorId).stream()
+                .filter(s -> s.getWorkDate() == null || !s.getWorkDate().isBefore(LocalDate.now()))
+                .filter(s -> "AVAILABLE".equalsIgnoreCase(s.getStatus()))
+                .filter(s -> s.getBookedPatients() < s.getMaxPatients())
+                .map(this::toResponse)
+                .toList();
+    }
+
     public DoctorScheduleResponse create(DoctorScheduleRequest req) {
         Doctor doctor = doctorRepository.findById(req.doctorId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bác sĩ với ID: " + req.doctorId()));
         if (!Boolean.TRUE.equals(doctor.getIsActive())) {
-            throw new IllegalArgumentException("Bác sĩ hiện không hoạt động, không thể tạo lịch khám");
+            throw new BusinessException("Bác sĩ hiện không hoạt động, không thể tạo lịch khám", HttpStatus.BAD_REQUEST);
         }
+        validateTimeAndOverlap(null, req);
 
         DoctorSchedule schedule = new DoctorSchedule(
                 null,
@@ -101,6 +136,7 @@ public class DoctorScheduleService {
                     .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bác sĩ với ID: " + req.doctorId()));
             existing.setDoctorId(req.doctorId());
         }
+        validateTimeAndOverlap(id, req);
 
         existing.setWorkDate(req.workDate());
         existing.setShift(req.shift());
@@ -120,15 +156,15 @@ public class DoctorScheduleService {
     public DoctorScheduleResponse bookSlot(Long scheduleId) {
         DoctorSchedule s = getEntityById(scheduleId);
         if (s.getWorkDate() != null && s.getWorkDate().isBefore(LocalDate.now())) {
-            throw new IllegalArgumentException("Lịch khám ngày " + s.getWorkDate() + " đã hết hạn, không thể đặt lịch");
+            throw new BusinessException("Lịch khám ngày " + s.getWorkDate() + " đã hết hạn, không thể đặt lịch", HttpStatus.BAD_REQUEST);
         }
         if (!"AVAILABLE".equalsIgnoreCase(s.getStatus())) {
-            throw new IllegalArgumentException("Lịch khám này không còn khả dụng hoặc đã hết chỗ (Trạng thái: " + s.getStatus() + ")");
+            throw new BusinessException("Lịch khám này không còn khả dụng hoặc đã hết chỗ (Trạng thái: " + s.getStatus() + ")", HttpStatus.CONFLICT);
         }
         if (s.getBookedPatients() >= s.getMaxPatients()) {
             s.setStatus("FULL");
             scheduleRepository.save(s);
-            throw new IllegalArgumentException("Lịch khám đã đạt số lượng tối đa (" + s.getMaxPatients() + " bệnh nhân)");
+            throw new BusinessException("Lịch khám đã đạt số lượng tối đa (" + s.getMaxPatients() + " bệnh nhân)", HttpStatus.CONFLICT);
         }
 
         s.setBookedPatients(s.getBookedPatients() + 1);
@@ -138,8 +174,22 @@ public class DoctorScheduleService {
         return toResponse(scheduleRepository.save(s));
     }
 
+    public DoctorScheduleResponse releaseSlot(Long scheduleId) {
+        DoctorSchedule s = getEntityById(scheduleId);
+        if (s.getBookedPatients() > 0) {
+            s.setBookedPatients(s.getBookedPatients() - 1);
+        }
+        if ("FULL".equalsIgnoreCase(s.getStatus()) && s.getBookedPatients() < s.getMaxPatients()) {
+            s.setStatus("AVAILABLE");
+        }
+        return toResponse(scheduleRepository.save(s));
+    }
+
     public void delete(Long id) {
         DoctorSchedule s = getEntityById(id);
+        if (s.getBookedPatients() != null && s.getBookedPatients() > 0) {
+            throw new BusinessException("Không thể xóa ca trực đã có bệnh nhân đặt lịch (" + s.getBookedPatients() + " lượt đặt)");
+        }
         scheduleRepository.delete(s);
     }
 }
