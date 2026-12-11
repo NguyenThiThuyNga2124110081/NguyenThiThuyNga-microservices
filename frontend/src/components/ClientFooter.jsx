@@ -32,6 +32,9 @@ export default function ClientFooter() {
             <ul className="footer-list">
               <li><Link to="/booking">Đặt lịch khám trực tuyến</Link></li>
               <li><Link to="/appointments">Tra cứu lịch hẹn</Link></li>
+              <li><Link to="/my-records">Hồ sơ khám &amp; Hóa đơn</Link></li>
+              <li><Link to="/about">Giới thiệu MediCare</Link></li>
+              <li><Link to="/contact">Liên hệ phòng khám</Link></li>
               <li><Link to="/admin">Cổng quản trị phòng khám</Link></li>
             </ul>
           </div>

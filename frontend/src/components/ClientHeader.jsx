@@ -65,6 +65,9 @@ export default function ClientHeader({ selectedCount = 0 }) {
             <NavLink to="/appointments" className={({ isActive }) => `client-nav-link ${isActive ? "active" : ""}`} onClick={() => setMenuOpen(false)}>
               Tra cứu lịch hẹn
             </NavLink>
+            <NavLink to="/my-records" className={({ isActive }) => `client-nav-link ${isActive ? "active" : ""}`} onClick={() => setMenuOpen(false)}>
+              Hồ sơ &amp; Hóa đơn
+            </NavLink>
           </nav>
 
           <div className="navbar-actions">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { CalendarSearch, Eye, Search, XCircle } from "lucide-react";
+import { CalendarClock, CalendarSearch, Eye, Search, X, XCircle } from "lucide-react";
 import { patientService } from "../../services/patientService";
 import { appointmentService } from "../../services/appointmentService";
 import { extractApiError } from "../../utils/errorHelper";
@@ -25,6 +25,9 @@ export default function MyAppointmentsPage() {
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [cancelTargetId, setCancelTargetId] = useState(null);
+  const [rescheduleTarget, setRescheduleTarget] = useState(null);
+  const [newDateTime, setNewDateTime] = useState("");
+  const [newReason, setNewReason] = useState("");
 
   const searchByCode = async (codeValue) => {
     const cleanId = Number(codeValue);
@@ -97,6 +100,31 @@ export default function MyAppointmentsPage() {
       setSelectedDetail(full);
     } catch (err) {
       setError(extractApiError(err, "Không thể tải chi tiết phiếu khám.").message);
+    }
+  };
+
+  const handleRescheduleSubmit = async (e) => {
+    e.preventDefault();
+    if (!rescheduleTarget || !newDateTime) return;
+    setError("");
+    setSuccessMsg("");
+    try {
+      const updated = await appointmentService.update(rescheduleTarget.id, {
+        patientId: rescheduleTarget.patientId,
+        doctorId: rescheduleTarget.doctorId,
+        doctorScheduleId: rescheduleTarget.doctorScheduleId,
+        appointmentDateTime: newDateTime.length === 16 ? `${newDateTime}:00` : newDateTime,
+        reason: newReason || rescheduleTarget.reason || "Đổi lịch hẹn khám",
+        items: (rescheduleTarget.details && rescheduleTarget.details.length > 0)
+          ? rescheduleTarget.details.map((d) => ({ medicalServiceId: d.medicalServiceId || 1, quantity: d.quantity || 1, symptoms: d.symptoms || "" }))
+          : [{ medicalServiceId: 1, quantity: 1, symptoms: "" }]
+      });
+      setAppointments((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+      if (selectedDetail?.id === updated.id) setSelectedDetail({ ...selectedDetail, ...updated });
+      setSuccessMsg(`Đã đổi thời gian lịch hẹn #${updated.id} thành công!`);
+      setRescheduleTarget(null);
+    } catch (err) {
+      setError(extractApiError(err, "Không thể đổi lịch hẹn.").message);
     }
   };
 
@@ -263,13 +291,26 @@ export default function MyAppointmentsPage() {
                         <Eye size={14} /> Chi tiết
                       </button>
                       {(app.status === "PENDING" || app.status === "CONFIRMED") && (
-                        <button
-                          type="button"
-                          className="btn btn-danger btn-sm"
-                          onClick={() => setCancelTargetId(app.id)}
-                        >
-                          <XCircle size={14} /> Hủy lịch
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-pastel btn-sm"
+                            onClick={() => {
+                              setRescheduleTarget(app);
+                              setNewDateTime((app.appointmentDateTime || "").slice(0, 16));
+                              setNewReason(app.reason || "");
+                            }}
+                          >
+                            <CalendarClock size={14} /> Đổi lịch
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-sm"
+                            onClick={() => setCancelTargetId(app.id)}
+                          >
+                            <XCircle size={14} /> Hủy lịch
+                          </button>
+                        </>
                       )}
                     </div>
                   </td>
@@ -331,6 +372,31 @@ export default function MyAppointmentsPage() {
               </table>
             </div>
           )}
+        </div>
+      )}
+
+      {rescheduleTarget && (
+        <div className="modal-backdrop" onClick={() => setRescheduleTarget(null)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+              <h3 style={{ color: "#142B50" }}>Đổi thời gian lịch hẹn #{rescheduleTarget.id}</h3>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setRescheduleTarget(null)}><X size={16} /></button>
+            </div>
+            <form onSubmit={handleRescheduleSubmit} style={{ display: "grid", gap: 12 }}>
+              <div className="form-group">
+                <label className="form-label">Ngày và giờ khám mới *</label>
+                <input type="datetime-local" className="form-control" value={newDateTime} onChange={(e) => setNewDateTime(e.target.value)} required />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Lý do đổi lịch</label>
+                <input className="form-control" value={newReason} onChange={(e) => setNewReason(e.target.value)} />
+              </div>
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => setRescheduleTarget(null)}>Đóng</button>
+                <button type="submit" className="btn btn-primary btn-sm">Lưu thay đổi</button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 

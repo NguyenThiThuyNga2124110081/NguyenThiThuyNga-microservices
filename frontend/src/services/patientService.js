@@ -2,12 +2,25 @@ import { patientApi } from "./api";
 
 export const patientService = {
   getAll: async () => (await patientApi.get("/patients")).data,
+  search: async (params) => (await patientApi.get("/patients/search", { params })).data,
   getById: async (id) => (await patientApi.get(`/patients/${id}`)).data,
   lookup: async ({ phoneNumber, identityCardNumber }) => {
     const params = {};
     if (phoneNumber) params.phoneNumber = phoneNumber;
     if (identityCardNumber) params.identityCardNumber = identityCardNumber;
-    return (await patientApi.get("/patients/lookup", { params })).data;
+    const data = (await patientApi.get("/patients/lookup", { params })).data;
+    if (Array.isArray(data)) {
+      if (data.length === 0) throw new Error("Không tìm thấy bệnh nhân phù hợp");
+      return data[0];
+    }
+    return data;
+  },
+  lookupList: async ({ phoneNumber, identityCardNumber }) => {
+    const params = {};
+    if (phoneNumber) params.phoneNumber = phoneNumber;
+    if (identityCardNumber) params.identityCardNumber = identityCardNumber;
+    const data = (await patientApi.get("/patients/lookup", { params })).data;
+    return Array.isArray(data) ? data : data ? [data] : [];
   },
   create: async (data) => (await patientApi.post("/patients", data)).data,
   update: async (id, data) => (await patientApi.put(`/patients/${id}`, data)).data,
@@ -34,7 +47,14 @@ export const patientService = {
   updateMedicalHistory: async (id, data) => (await patientApi.put(`/patient-medical-histories/${id}`, data)).data,
   deleteMedicalHistory: async (id) => { await patientApi.delete(`/patient-medical-histories/${id}`); },
 
-  // Appointment Histories (nhận bất đồng bộ qua RabbitMQ từ Appointment Service)
+  // Insurances (BHYT)
+  getAllInsurances: async () => (await patientApi.get("/patient-insurances")).data,
+  getInsurancesByPatient: async (patientId) => (await patientApi.get(`/patient-insurances/patient/${patientId}`)).data,
+  createInsurance: async (data) => (await patientApi.post("/patient-insurances", data)).data,
+  updateInsurance: async (id, data) => (await patientApi.put(`/patient-insurances/${id}`, data)).data,
+  deleteInsurance: async (id) => { await patientApi.delete(`/patient-insurances/${id}`); },
+
+  // Appointment Histories (RabbitMQ)
   getAllAppointmentHistories: async () => (await patientApi.get("/patient-appointment-histories")).data,
   getAppointmentHistoriesByPatient: async (patientId) => (await patientApi.get(`/patient-appointment-histories/patient/${patientId}`)).data,
   deleteAppointmentHistory: async (id) => { await patientApi.delete(`/patient-appointment-histories/${id}`); }
