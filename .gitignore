@@ -13,9 +13,14 @@
 **/dist/
 
 # Logs
+logs/
+**/logs/
 *.log
 *log.txt
 
 # System
 .DS_Store
 Thumbs.db
+
+# Local Postman collection
+/postman/
