@@ -2,6 +2,7 @@ package com.example.billingservice.controller;
 
 import com.example.billingservice.dto.*;
 import com.example.billingservice.entity.InvoiceStatusHistory;
+import com.example.billingservice.scheduler.DailyRevenueScheduler;
 import com.example.billingservice.service.InvoiceService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -18,9 +19,11 @@ import java.util.Map;
 public class InvoiceController {
 
     private final InvoiceService service;
+    private final DailyRevenueScheduler dailyRevenueScheduler;
 
-    public InvoiceController(InvoiceService service) {
+    public InvoiceController(InvoiceService service, DailyRevenueScheduler dailyRevenueScheduler) {
         this.service = service;
+        this.dailyRevenueScheduler = dailyRevenueScheduler;
     }
 
     @GetMapping
@@ -47,6 +50,11 @@ public class InvoiceController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
         return ResponseEntity.ok(service.getStatistics(period, fromDate, toDate));
+    }
+
+    @PostMapping("/reports/daily-summary/trigger")
+    public ResponseEntity<DailyRevenueSummaryEvent> triggerDailySummary() {
+        return ResponseEntity.ok(dailyRevenueScheduler.generateAndPublishDailySummary());
     }
 
     @GetMapping("/{id}")

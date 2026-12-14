@@ -27,6 +27,11 @@ public class RabbitMQConfig {
 
     public static final String BILLING_EXCHANGE = "clinic.billing.exchange";
     public static final String PAYMENT_COMPLETED_ROUTING_KEY = "payment.completed";
+    public static final String BILLING_DLX = "clinic.billing.dlx";
+    public static final String BILLING_DAILY_SUMMARY_QUEUE = "billing.daily.summary.queue";
+    public static final String BILLING_DAILY_SUMMARY_ROUTING_KEY = "billing.daily.summary";
+    public static final String BILLING_DAILY_SUMMARY_DLQ = "billing.daily.summary.dlq";
+    public static final String BILLING_DAILY_SUMMARY_DLQ_ROUTING_KEY = "billing.daily.summary.dlq";
 
     @Bean
     public DirectExchange billingExchange() {
@@ -97,6 +102,34 @@ public class RabbitMQConfig {
     @Bean
     public Binding billingPharmacyDlqBinding(Queue billingPharmacyDlq, DirectExchange pharmacyDlx) {
         return BindingBuilder.bind(billingPharmacyDlq).to(pharmacyDlx).with(BILLING_PHARMACY_DLQ_ROUTING_KEY);
+    }
+
+    @Bean
+    public DirectExchange billingDlx() {
+        return new DirectExchange(BILLING_DLX, true, false);
+    }
+
+    @Bean
+    public Queue billingDailySummaryQueue() {
+        return QueueBuilder.durable(BILLING_DAILY_SUMMARY_QUEUE)
+                .withArgument("x-dead-letter-exchange", BILLING_DLX)
+                .withArgument("x-dead-letter-routing-key", BILLING_DAILY_SUMMARY_DLQ_ROUTING_KEY)
+                .build();
+    }
+
+    @Bean
+    public Binding billingDailySummaryBinding(Queue billingDailySummaryQueue, DirectExchange billingExchange) {
+        return BindingBuilder.bind(billingDailySummaryQueue).to(billingExchange).with(BILLING_DAILY_SUMMARY_ROUTING_KEY);
+    }
+
+    @Bean
+    public Queue billingDailySummaryDlq() {
+        return QueueBuilder.durable(BILLING_DAILY_SUMMARY_DLQ).build();
+    }
+
+    @Bean
+    public Binding billingDailySummaryDlqBinding(Queue billingDailySummaryDlq, DirectExchange billingDlx) {
+        return BindingBuilder.bind(billingDailySummaryDlq).to(billingDlx).with(BILLING_DAILY_SUMMARY_DLQ_ROUTING_KEY);
     }
 
     @Bean

@@ -9,12 +9,14 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 @Repository
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
     List<Appointment> findByPatientId(Long patientId);
     List<Appointment> findByStatus(String status);
+    List<Appointment> findByStatusInAndAppointmentDateTimeBetween(Collection<String> statuses, LocalDateTime start, LocalDateTime end);
     boolean existsByDoctorIdAndAppointmentDateTimeAndStatusNot(Long doctorId, LocalDateTime appointmentDateTime, String cancelledStatus);
     boolean existsByDoctorIdAndAppointmentDateTimeAndIdNotAndStatusNot(Long doctorId, LocalDateTime appointmentDateTime, Long id, String cancelledStatus);
 

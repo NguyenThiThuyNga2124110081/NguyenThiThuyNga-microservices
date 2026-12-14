@@ -1,6 +1,8 @@
 package com.example.pharmacyservice.client;
 
 import com.example.pharmacyservice.dto.PrescriptionDTO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -8,6 +10,7 @@ import org.springframework.web.client.RestClient;
 @Component
 public class ExaminationClient {
 
+    private static final Logger log = LoggerFactory.getLogger(ExaminationClient.class);
     private final RestClient restClient;
 
     public ExaminationClient(RestClient.Builder builder,
@@ -30,7 +33,7 @@ public class ExaminationClient {
                     .retrieve()
                     .toBodilessEntity();
         } catch (Exception ex) {
-            System.err.println("Không thể cập nhật trạng thái đơn thuốc #" + prescriptionId + " tại Examination Service: " + ex.getMessage());
+            log.warn("Không thể cập nhật trạng thái đơn thuốc #{} tại Examination Service: {}", prescriptionId, ex.getMessage());
         }
     }
 }

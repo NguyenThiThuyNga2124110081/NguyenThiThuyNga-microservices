@@ -1,6 +1,7 @@
 package com.example.appointmentservice.controller;
 
 import com.example.appointmentservice.dto.*;
+import com.example.appointmentservice.scheduler.AppointmentReminderScheduler;
 import com.example.appointmentservice.service.AppointmentService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -17,9 +18,12 @@ import java.util.Map;
 public class AppointmentController {
 
     private final AppointmentService appointmentService;
+    private final AppointmentReminderScheduler reminderScheduler;
 
-    public AppointmentController(AppointmentService appointmentService) {
+    public AppointmentController(AppointmentService appointmentService,
+                                 AppointmentReminderScheduler reminderScheduler) {
         this.appointmentService = appointmentService;
+        this.reminderScheduler = reminderScheduler;
     }
 
     @GetMapping
@@ -109,6 +113,16 @@ public class AppointmentController {
     @GetMapping("/{id}/status-histories")
     public ResponseEntity<List<AppointmentStatusHistoryResponse>> getStatusHistories(@PathVariable Long id) {
         return ResponseEntity.ok(appointmentService.getStatusHistories(id));
+    }
+
+    @PostMapping("/reminders/run-check")
+    public ResponseEntity<Map<String, Object>> triggerReminderCheck() {
+        List<AppointmentReminderEvent> sent = reminderScheduler.runReminderCheck();
+        return ResponseEntity.ok(Map.of(
+                "message", "Đã kiểm tra lịch hẹn sắp tới và gửi thông báo nhắc lịch qua RabbitMQ",
+                "reminderCount", sent.size(),
+                "reminders", sent
+        ));
     }
 
     @DeleteMapping("/{id}")

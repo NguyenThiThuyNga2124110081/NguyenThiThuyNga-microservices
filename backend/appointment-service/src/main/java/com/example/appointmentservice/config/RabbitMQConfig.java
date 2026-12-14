@@ -27,6 +27,12 @@ public class RabbitMQConfig {
     public static final String PATIENT_HISTORY_DLQ = "patient.appointment.history.dlq";
     public static final String PATIENT_HISTORY_DLQ_ROUTING_KEY = "appointment.created.dlq";
 
+    // Tác vụ định kỳ @Scheduled nhắc lịch khám -> RabbitMQ
+    public static final String APPOINTMENT_REMINDER_QUEUE = "appointment.reminder.queue";
+    public static final String APPOINTMENT_REMINDER_ROUTING_KEY = "appointment.reminder";
+    public static final String APPOINTMENT_REMINDER_DLQ = "appointment.reminder.dlq";
+    public static final String APPOINTMENT_REMINDER_DLQ_ROUTING_KEY = "appointment.reminder.dlq";
+
     @Bean
     public Queue emailQueue() {
         return new Queue(QUEUE_NAME, true);
@@ -73,6 +79,34 @@ public class RabbitMQConfig {
         return BindingBuilder.bind(patientHistoryDeadLetterQueue)
                 .to(appointmentDeadLetterExchange)
                 .with(PATIENT_HISTORY_DLQ_ROUTING_KEY);
+    }
+
+    @Bean
+    public Queue appointmentReminderQueue() {
+        return QueueBuilder.durable(APPOINTMENT_REMINDER_QUEUE)
+                .withArgument("x-dead-letter-exchange", APPOINTMENT_DLX)
+                .withArgument("x-dead-letter-routing-key", APPOINTMENT_REMINDER_DLQ_ROUTING_KEY)
+                .build();
+    }
+
+    @Bean
+    public Binding appointmentReminderBinding(Queue appointmentReminderQueue, DirectExchange appointmentExchange) {
+        return BindingBuilder.bind(appointmentReminderQueue)
+                .to(appointmentExchange)
+                .with(APPOINTMENT_REMINDER_ROUTING_KEY);
+    }
+
+    @Bean
+    public Queue appointmentReminderDlq() {
+        return QueueBuilder.durable(APPOINTMENT_REMINDER_DLQ).build();
+    }
+
+    @Bean
+    public Binding appointmentReminderDlqBinding(Queue appointmentReminderDlq,
+                                                  DirectExchange appointmentDeadLetterExchange) {
+        return BindingBuilder.bind(appointmentReminderDlq)
+                .to(appointmentDeadLetterExchange)
+                .with(APPOINTMENT_REMINDER_DLQ_ROUTING_KEY);
     }
 
     @Bean

@@ -1,6 +1,7 @@
 package com.example.pharmacyservice.controller;
 
 import com.example.pharmacyservice.dto.*;
+import com.example.pharmacyservice.scheduler.PharmacyAlertScheduler;
 import com.example.pharmacyservice.service.MedicineService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -15,9 +16,11 @@ import java.util.Map;
 public class MedicineController {
 
     private final MedicineService service;
+    private final PharmacyAlertScheduler alertScheduler;
 
-    public MedicineController(MedicineService service) {
+    public MedicineController(MedicineService service, PharmacyAlertScheduler alertScheduler) {
         this.service = service;
+        this.alertScheduler = alertScheduler;
     }
 
     @GetMapping
@@ -42,6 +45,11 @@ public class MedicineController {
             @RequestParam(defaultValue = "20") int lowStockThreshold,
             @RequestParam(defaultValue = "60") int daysToExpiry) {
         return ResponseEntity.ok(service.getAlerts(lowStockThreshold, daysToExpiry));
+    }
+
+    @PostMapping("/alerts/run-check")
+    public ResponseEntity<Map<String, Object>> triggerAlertCheck() {
+        return ResponseEntity.ok(alertScheduler.checkAndPublishStockAlerts());
     }
 
     @GetMapping("/{id}")
