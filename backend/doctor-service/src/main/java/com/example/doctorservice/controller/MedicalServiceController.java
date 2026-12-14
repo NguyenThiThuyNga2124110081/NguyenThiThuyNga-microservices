@@ -2,6 +2,7 @@ package com.example.doctorservice.controller;
 
 import com.example.doctorservice.dto.MedicalServiceRequest;
 import com.example.doctorservice.dto.MedicalServiceResponse;
+import com.example.doctorservice.dto.PageResponse;
 import com.example.doctorservice.service.MedicalServiceManager;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,18 @@ public class MedicalServiceController {
             return ResponseEntity.ok(medicalServiceManager.getBySpecialty(specialty));
         }
         return ResponseEntity.ok(medicalServiceManager.getAll());
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<PageResponse<MedicalServiceResponse>> search(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String specialty,
+            @RequestParam(required = false) Boolean isActive,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDir) {
+        return ResponseEntity.ok(medicalServiceManager.search(keyword, specialty, isActive, page, size, sortBy, sortDir));
     }
 
     @GetMapping("/{id}")

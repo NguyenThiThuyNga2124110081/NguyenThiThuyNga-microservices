@@ -2,9 +2,14 @@ package com.example.doctorservice.service;
 
 import com.example.doctorservice.dto.MedicalServiceRequest;
 import com.example.doctorservice.dto.MedicalServiceResponse;
+import com.example.doctorservice.dto.PageResponse;
 import com.example.doctorservice.entity.MedicalService;
 import com.example.doctorservice.exception.ResourceNotFoundException;
 import com.example.doctorservice.repository.MedicalServiceRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +42,26 @@ public class MedicalServiceManager {
     @Transactional(readOnly = true)
     public List<MedicalServiceResponse> getAll() {
         return medicalServiceRepository.findAll().stream().map(this::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<MedicalServiceResponse> search(String keyword, String specialty, Boolean isActive,
+                                                       int page, int size, String sortBy, String sortDir) {
+        Sort sort = "desc".equalsIgnoreCase(sortDir)
+                ? Sort.by(sortBy != null && !sortBy.isBlank() ? sortBy : "id").descending()
+                : Sort.by(sortBy != null && !sortBy.isBlank() ? sortBy : "id").ascending();
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 100)), sort);
+        Page<MedicalService> result = medicalServiceRepository.searchServices(
+                keyword != null ? keyword.trim() : null,
+                specialty != null ? specialty.trim() : null,
+                isActive,
+                pageable
+        );
+        return new PageResponse<>(
+                result.getContent().stream().map(this::toResponse).toList(),
+                result.getNumber(), result.getSize(),
+                result.getTotalElements(), result.getTotalPages(), result.isLast()
+        );
     }
 
     @Transactional(readOnly = true)

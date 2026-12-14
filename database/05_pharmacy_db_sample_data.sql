@@ -225,3 +225,19 @@ INSERT INTO `medicine_dispense_items`  (`id`, `dispense_id`, `medicine_id`, `med
 (5, 3, 5, 'Cetirizin 10mg Traphaco', 'Viên', 15, 3000.00, 45000.00),
 (6, 3, 8, 'Vitamin C 500mg DHG', 'Viên', 20, 2000.00, 40000.00)
 ON DUPLICATE KEY UPDATE `dispense_id` = VALUES(`dispense_id`), `medicine_id` = VALUES(`medicine_id`), `medicine_name` = VALUES(`medicine_name`), `unit` = VALUES(`unit`), `quantity` = VALUES(`quantity`), `unit_price` = VALUES(`unit_price`), `line_total` = VALUES(`line_total`);
+
+INSERT INTO `stock_exports` (`id`, `export_code`, `export_type`, `medicine_id`, `medicine_name`, `batch_id`, `batch_number`, `quantity`, `reason`, `exported_by`, `exported_at`) VALUES
+(1, 'EXP-2026-001', 'MANUAL_ADJUST', 1, 'Paracetamol 500mg DHG', 1, 'LOT-PARA-2601', 10, 'Xuất điều chuyển nội bộ cho phòng cấp cứu ban đầu', 'DS. Nguyễn Ngọc Thảo', NOW()),
+(2, 'EXP-2026-002', 'RETURN_SUPPLIER', 5, 'Cetirizin 10mg Traphaco', 6, 'LOT-CET-2601', 5, 'Hoàn trả nhà cung cấp do hộp móp nhẹ khi vận chuyển', 'DS. Phạm Quốc Bảo', NOW()),
+(3, 'EXP-2026-003', 'MANUAL_ADJUST', 2, 'Augmentin 625mg GSK', 3, 'LOT-AUG-2602', 8, 'Xuất kiểm nghiệm chất lượng định kỳ tại phòng khám', 'DS. Nguyễn Ngọc Thảo', NOW()),
+(4, 'EXP-2026-004', 'EXPIRED_DISPOSAL', 6, 'Losartan 50mg AstraZeneca', 7, 'LOT-LOS-2601', 5, 'Xuất hủy mẫu bao bì ẩm mốc theo quy trình kho dược', 'DS. Phạm Quốc Bảo', NOW()),
+(5, 'EXP-2026-005', 'MANUAL_ADJUST', 4, 'Omeprazol 20mg DHG', 5, 'LOT-OME-2601', 12, 'Điều chỉnh kiểm kê cuối kỳ quầy thuốc', 'DS. Nguyễn Ngọc Thảo', NOW())
+ON DUPLICATE KEY UPDATE `export_code` = VALUES(`export_code`), `export_type` = VALUES(`export_type`), `medicine_id` = VALUES(`medicine_id`), `medicine_name` = VALUES(`medicine_name`), `batch_id` = VALUES(`batch_id`), `batch_number` = VALUES(`batch_number`), `quantity` = VALUES(`quantity`), `reason` = VALUES(`reason`), `exported_by` = VALUES(`exported_by`), `exported_at` = VALUES(`exported_at`);
+
+INSERT INTO `inventory_transactions` (`id`, `medicine_id`, `medicine_name`, `batch_id`, `batch_number`, `transaction_type`, `quantity_change`, `balance_after`, `reference_type`, `reference_id`, `note`, `performed_by`, `created_at`) VALUES
+(1, 1, 'Paracetamol 500mg DHG', 1, 'LOT-PARA-2601', 'IMPORT', 200, 320, 'MEDICINE_IMPORT', 1, 'Nhập kho lô Paracetamol 500mg từ Codupha', 'DS. Nguyễn Ngọc Thảo', NOW()),
+(2, 3, 'Amlodipine 5mg Sanofi', 4, 'LOT-AML-2603', 'DISPENSE', -30, 180, 'DISPENSE', 1, 'Cấp phát theo đơn khám tim mạch #1', 'DS. Nguyễn Ngọc Thảo', NOW()),
+(3, 4, 'Omeprazol 20mg DHG', 5, 'LOT-OME-2601', 'DISPENSE', -28, 210, 'DISPENSE', 2, 'Cấp phát đơn thuốc dạ dày #2', 'DS. Phạm Quốc Bảo', NOW()),
+(4, 1, 'Paracetamol 500mg DHG', 1, 'LOT-PARA-2601', 'EXPORT', -10, 310, 'STOCK_EXPORT', 1, 'Xuất điều chuyển nội bộ phòng cấp cứu', 'DS. Nguyễn Ngọc Thảo', NOW()),
+(5, 5, 'Cetirizin 10mg Traphaco', 6, 'LOT-CET-2601', 'EXPORT', -5, 15, 'STOCK_EXPORT', 2, 'Xuất trả nhà cung cấp do hư hỏng bao bì', 'DS. Phạm Quốc Bảo', NOW())
+ON DUPLICATE KEY UPDATE `medicine_id` = VALUES(`medicine_id`), `medicine_name` = VALUES(`medicine_name`), `batch_id` = VALUES(`batch_id`), `batch_number` = VALUES(`batch_number`), `transaction_type` = VALUES(`transaction_type`), `quantity_change` = VALUES(`quantity_change`), `balance_after` = VALUES(`balance_after`), `reference_type` = VALUES(`reference_type`), `reference_id` = VALUES(`reference_id`), `note` = VALUES(`note`), `performed_by` = VALUES(`performed_by`), `created_at` = VALUES(`created_at`);

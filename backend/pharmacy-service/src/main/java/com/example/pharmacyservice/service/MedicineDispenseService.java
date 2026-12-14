@@ -12,6 +12,10 @@ import com.example.pharmacyservice.messaging.PharmacyEventProducer;
 import com.example.pharmacyservice.repository.MedicineDispenseItemRepository;
 import com.example.pharmacyservice.repository.MedicineDispenseRepository;
 import com.example.pharmacyservice.repository.MedicineRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -67,6 +71,17 @@ public class MedicineDispenseService {
     @Transactional(readOnly = true)
     public List<MedicineDispenseResponse> getAll() {
         return dispenseRepository.findAllByOrderByDispensedAtDesc().stream().map(this::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<MedicineDispenseResponse> search(String keyword, String status, Long patientId, int page, int size) {
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 100)), Sort.by("dispensedAt").descending());
+        Page<MedicineDispense> result = dispenseRepository.searchDispenses(keyword != null ? keyword.trim() : null, status, patientId, pageable);
+        return new PageResponse<>(
+                result.getContent().stream().map(this::toResponse).toList(),
+                result.getNumber(), result.getSize(),
+                result.getTotalElements(), result.getTotalPages(), result.isLast()
+        );
     }
 
     @Transactional(readOnly = true)

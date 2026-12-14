@@ -3,11 +3,16 @@ package com.example.examinationservice.service;
 import com.example.examinationservice.client.PatientClient;
 import com.example.examinationservice.dto.MedicalRecordRequest;
 import com.example.examinationservice.dto.MedicalRecordResponse;
+import com.example.examinationservice.dto.PageResponse;
 import com.example.examinationservice.dto.PatientDTO;
 import com.example.examinationservice.entity.MedicalRecord;
 import com.example.examinationservice.exception.ResourceNotFoundException;
 import com.example.examinationservice.repository.ExaminationRepository;
 import com.example.examinationservice.repository.MedicalRecordRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +48,17 @@ public class MedicalRecordService {
     @Transactional(readOnly = true)
     public List<MedicalRecordResponse> getAll() {
         return repository.findAllByOrderByCreatedAtDesc().stream().map(this::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<MedicalRecordResponse> search(String keyword, Long patientId, int page, int size) {
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 100)), Sort.by("createdAt").descending());
+        Page<MedicalRecord> result = repository.searchRecords(keyword != null ? keyword.trim() : null, patientId, pageable);
+        return new PageResponse<>(
+                result.getContent().stream().map(this::toResponse).toList(),
+                result.getNumber(), result.getSize(),
+                result.getTotalElements(), result.getTotalPages(), result.isLast()
+        );
     }
 
     @Transactional(readOnly = true)

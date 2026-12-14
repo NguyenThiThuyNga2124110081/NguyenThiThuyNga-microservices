@@ -2,6 +2,7 @@ package com.example.examinationservice.controller;
 
 import com.example.examinationservice.dto.MedicalRecordRequest;
 import com.example.examinationservice.dto.MedicalRecordResponse;
+import com.example.examinationservice.dto.PageResponse;
 import com.example.examinationservice.service.MedicalRecordService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -23,6 +24,15 @@ public class MedicalRecordController {
     @GetMapping
     public ResponseEntity<List<MedicalRecordResponse>> getAll() {
         return ResponseEntity.ok(service.getAll());
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<PageResponse<MedicalRecordResponse>> search(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Long patientId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(service.search(keyword, patientId, page, size));
     }
 
     @GetMapping("/{id}")
