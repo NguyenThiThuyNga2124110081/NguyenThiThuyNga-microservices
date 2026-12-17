@@ -10,6 +10,8 @@ import com.example.billingservice.repository.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -128,7 +130,19 @@ public class PaymentService {
         history.setReason("Xác nhận thanh toán thành công qua " + method.getName());
         historyRepository.save(history);
 
-        eventProducer.sendPaymentCompleted(invoice.getId(), invoice.getInvoiceCode(), invoice.getPatientId(), requiredAmount);
+        Long invoiceId = invoice.getId();
+        String invoiceCode = invoice.getInvoiceCode();
+        Long patientId = invoice.getPatientId();
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    eventProducer.sendPaymentCompleted(invoiceId, invoiceCode, patientId, requiredAmount);
+                }
+            });
+        } else {
+            eventProducer.sendPaymentCompleted(invoiceId, invoiceCode, patientId, requiredAmount);
+        }
         return savedPayment;
     }
 }

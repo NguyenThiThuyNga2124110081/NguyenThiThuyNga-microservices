@@ -1,6 +1,8 @@
 package com.example.examinationservice.client;
 
 import com.example.examinationservice.dto.AppointmentDTO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -10,6 +12,7 @@ import java.util.Map;
 @Component
 public class AppointmentClient {
 
+    private static final Logger log = LoggerFactory.getLogger(AppointmentClient.class);
     private final RestClient restClient;
 
     public AppointmentClient(RestClient.Builder builder,
@@ -32,7 +35,7 @@ public class AppointmentClient {
                     .retrieve()
                     .toBodilessEntity();
         } catch (Exception ex) {
-            System.err.println("Không thể đồng bộ trạng thái lịch hẹn #" + id + ": " + ex.getMessage());
+            log.warn("Không thể đồng bộ trạng thái lịch hẹn #{}: {}", id, ex.getMessage());
         }
     }
 }

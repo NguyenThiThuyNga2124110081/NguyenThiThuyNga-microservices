@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, Boxes, History, Pencil, Pill, Plus, Search, Trash2 } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, Boxes, History, Pencil, Pill, Plus, Receipt, Search, Trash2 } from "lucide-react";
 import { pharmacyService } from "../../services/pharmacyService";
 import { getCurrentUser } from "../../services/authService";
 import { examinationService } from "../../services/examinationService";
@@ -13,7 +14,9 @@ import ConfirmModal from "../../components/ConfirmModal";
 import Pagination from "../../components/Pagination";
 
 export default function MedicinesAdminPage() {
-  const [tab, setTab] = useState("MEDICINES"); // MEDICINES | CATALOG | BATCHES | IMPORT_EXPORT | DISPENSE | TRANSACTIONS
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState(searchParams.get("tab") || "MEDICINES"); // MEDICINES | CATALOG | BATCHES | IMPORT_EXPORT | DISPENSE | TRANSACTIONS
   const [medicines, setMedicines] = useState([]);
   const [categories, setCategories] = useState([]);
   const [units, setUnits] = useState([]);
@@ -87,6 +90,25 @@ export default function MedicinesAdminPage() {
   useEffect(() => {
     loadAll();
   }, []);
+
+  useEffect(() => {
+    const tabParam = searchParams.get("tab");
+    const prescParam = searchParams.get("prescriptionId");
+    if (tabParam) setTab(tabParam);
+    if (prescParam && prescriptions.length > 0) {
+      const pr = prescriptions.find((p) => String(p.id) === String(prescParam));
+      if (pr) {
+        setDispenseForm((prev) => ({
+          ...prev,
+          prescriptionId: pr.id,
+          examinationId: pr.examinationId,
+          patientId: pr.patientId,
+          patientName: pr.patientName,
+          items: (pr.items || []).map((it) => ({ medicineId: it.medicineId, quantity: it.quantity }))
+        }));
+      }
+    }
+  }, [searchParams, prescriptions]);
 
   const handleSaveMedicine = async (e) => {
     e.preventDefault();
@@ -490,7 +512,7 @@ export default function MedicinesAdminPage() {
                 <h3 style={{ fontSize: "1.05rem", color: "#142B50", marginBottom: 12 }}>Phiếu cấp phát gần đây</h3>
                 <div className="table-wrap">
                   <table className="admin-table">
-                    <thead><tr><th>Mã</th><th>Bệnh nhân</th><th>Đơn thuốc</th><th>Tổng tiền</th><th>Ngày cấp</th></tr></thead>
+                    <thead><tr><th>Mã</th><th>Bệnh nhân</th><th>Đơn thuốc</th><th>Tổng tiền</th><th>Ngày cấp</th><th>Thao tác</th></tr></thead>
                     <tbody>
                       {dispenses.map((d) => (
                         <tr key={d.id}>
@@ -499,6 +521,16 @@ export default function MedicinesAdminPage() {
                           <td>{d.prescriptionId ? `Đơn #${d.prescriptionId}` : "Bán lẻ"}</td>
                           <td>{formatCurrency(d.totalAmount)}</td>
                           <td>{formatDateTime(d.dispensedAt)}</td>
+                          <td>
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              title="Lập hoặc xem hóa đơn quầy thuốc"
+                              onClick={() => navigate(`/admin/invoices?dispenseId=${d.id}`)}
+                            >
+                              <Receipt size={14} /> Hóa đơn
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>

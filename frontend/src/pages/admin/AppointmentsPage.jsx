@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Eye, Pencil, Plus, Search, Stethoscope, Trash2 } from "lucide-react";
 import { appointmentService } from "../../services/appointmentService";
 import { getCurrentUser } from "../../services/authService";
 import { patientService } from "../../services/patientService";
@@ -15,6 +15,7 @@ import LoadingSpinner from "../../components/LoadingSpinner";
 import EmptyState from "../../components/EmptyState";
 
 export default function AppointmentsPage() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [appointments, setAppointments] = useState([]);
   const [search, setSearch] = useState(searchParams.get("q") || "");
@@ -309,10 +310,20 @@ export default function AppointmentsPage() {
                       </select>
                     </td>
                     <td>
-                      <div style={{ display: "flex", gap: 6 }}>
+                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                         <button type="button" className="btn btn-outline btn-sm" onClick={() => handleViewDetails(app)}>
                           <Eye size={14} /> Chi tiết
                         </button>
+                        {(app.status === "CONFIRMED" || app.status === "CHECKED_IN") && (
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            title="Chuyển sang lập phiếu khám bệnh"
+                            onClick={() => navigate(`/admin/examinations?appointmentId=${app.id}`)}
+                          >
+                            <Stethoscope size={14} /> Khám
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="btn btn-pastel btn-sm"

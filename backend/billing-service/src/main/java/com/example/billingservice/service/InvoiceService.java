@@ -239,6 +239,15 @@ public class InvoiceService {
                 ? event.consultationFee()
                 : BigDecimal.valueOf(250000);
 
+        BigDecimal insuranceDiscount = BigDecimal.ZERO;
+        try {
+            insuranceDiscount = computeInsuranceDiscount(event.patientId(), fee, true);
+        } catch (Exception ignored) {
+            // Không chặn consumer tạo hóa đơn tự động nếu Patient Service tạm gián đoạn
+        }
+        BigDecimal total = fee.subtract(insuranceDiscount);
+        if (total.compareTo(BigDecimal.ZERO) < 0) total = BigDecimal.ZERO;
+
         Invoice inv = new Invoice();
         inv.setInvoiceCode("HDK-AUTO-" + event.examinationId());
         inv.setInvoiceType("CLINIC");
@@ -246,9 +255,9 @@ public class InvoiceService {
         inv.setPatientName(event.patientName());
         inv.setExaminationId(event.examinationId());
         inv.setSubtotalAmount(fee);
-        inv.setInsuranceDiscount(BigDecimal.ZERO);
+        inv.setInsuranceDiscount(insuranceDiscount);
         inv.setAdditionalDiscount(BigDecimal.ZERO);
-        inv.setTotalAmount(fee);
+        inv.setTotalAmount(total);
         inv.setPaidAmount(BigDecimal.ZERO);
         inv.setPaymentStatus("UNPAID");
         inv.setNotes("Tạo tự động từ sự kiện hoàn thành khám #" + event.examinationId());

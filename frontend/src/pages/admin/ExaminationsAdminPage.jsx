@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, ClipboardCheck, FileText, Pencil, Pill, Plus, Search, Stethoscope, Trash2 } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { CheckCircle2, ClipboardCheck, FileText, Pencil, Pill, Plus, Receipt, Search, Stethoscope, Trash2 } from "lucide-react";
 import { examinationService } from "../../services/examinationService";
 import { patientService } from "../../services/patientService";
 import { doctorService } from "../../services/doctorService";
@@ -31,6 +32,8 @@ const emptyRecordForm = {
 };
 
 export default function ExaminationsAdminPage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [tab, setTab] = useState("EXAMS"); // EXAMS | PRESCRIPTIONS | RECORDS
   const [exams, setExams] = useState([]);
   const [prescriptions, setPrescriptions] = useState([]);
@@ -87,6 +90,23 @@ export default function ExaminationsAdminPage() {
   useEffect(() => {
     loadAll();
   }, []);
+
+  useEffect(() => {
+    const appIdParam = searchParams.get("appointmentId");
+    if (appIdParam && appointments.length > 0 && !editingExamId) {
+      const app = appointments.find((a) => String(a.id) === String(appIdParam));
+      if (app) {
+        setTab("EXAMS");
+        setExamForm((prev) => ({
+          ...prev,
+          appointmentId: app.id,
+          patientId: app.patientId,
+          doctorId: app.doctorId || "",
+          symptoms: app.reason || prev.symptoms
+        }));
+      }
+    }
+  }, [searchParams, appointments, editingExamId]);
 
   const handleSelectAppointment = (appId) => {
     const app = appointments.find((a) => String(a.id) === String(appId));
@@ -361,7 +381,7 @@ export default function ExaminationsAdminPage() {
                             <td>{formatCurrency(ex.consultationFee)}</td>
                             <td><StatusBadge status={ex.status} /></td>
                             <td>
-                              <div style={{ display: "flex", gap: 6 }}>
+                              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                                 <button
                                   type="button"
                                   className="btn btn-outline btn-sm"
@@ -387,6 +407,11 @@ export default function ExaminationsAdminPage() {
                                 {ex.status === "IN_PROGRESS" && (
                                   <button type="button" className="btn btn-primary btn-sm" onClick={() => handleCompleteExam(ex.id)}>
                                     <CheckCircle2 size={14} /> Hoàn thành
+                                  </button>
+                                )}
+                                {ex.status === "COMPLETED" && (
+                                  <button type="button" className="btn btn-primary btn-sm" title="Lập hoặc xem hóa đơn khám" onClick={() => navigate(`/admin/invoices?examinationId=${ex.id}`)}>
+                                    <Receipt size={14} /> Hóa đơn
                                   </button>
                                 )}
                                 <button type="button" className="btn btn-outline btn-sm" onClick={() => { setPrescForm((p) => ({ ...p, examinationId: ex.id })); setTab("PRESCRIPTIONS"); }}>
@@ -465,7 +490,17 @@ export default function ExaminationsAdminPage() {
                             <td>{formatCurrency(pr.totalEstimatedAmount)}</td>
                             <td><StatusBadge status={pr.status} /></td>
                             <td>
-                              <div style={{ display: "flex", gap: 6 }}>
+                              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                                {pr.status === "PENDING_DISPENSE" && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-primary btn-sm"
+                                    title="Chuyển sang Quầy thuốc để cấp phát FEFO"
+                                    onClick={() => navigate(`/admin/medicines?tab=DISPENSE&prescriptionId=${pr.id}`)}
+                                  >
+                                    <Pill size={14} /> Cấp phát
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   className="btn btn-outline btn-sm"
@@ -544,7 +579,7 @@ export default function ExaminationsAdminPage() {
                             <td>{r.summary}</td>
                             <td>{formatDateTime(r.createdAt)}</td>
                             <td>
-                              <div style={{ display: "flex", gap: 6 }}>
+                              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                                 <button
                                   type="button"
                                   className="btn btn-outline btn-sm"

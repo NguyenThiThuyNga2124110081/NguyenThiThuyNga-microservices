@@ -123,15 +123,19 @@ public class ExaminationService {
             throw new BusinessException("Bác sĩ '" + doctor.fullName() + "' hiện không hoạt động", HttpStatus.CONFLICT);
         }
 
+        AppointmentDTO linkedAppointment = null;
         if (request.appointmentId() != null) {
             if (repository.existsByAppointmentId(request.appointmentId())) {
                 throw new DuplicateResourceException("Lịch hẹn #" + request.appointmentId() + " đã được lập phiếu khám trước đó");
             }
-            AppointmentDTO appointment = appointmentClient.getById(request.appointmentId());
-            if ("CANCELLED".equalsIgnoreCase(appointment.status())) {
+            linkedAppointment = appointmentClient.getById(request.appointmentId());
+            if ("CANCELLED".equalsIgnoreCase(linkedAppointment.status())) {
                 throw new BusinessException("Không thể lập phiếu khám cho lịch hẹn đã hủy", HttpStatus.CONFLICT);
             }
-            if (!appointment.patientId().equals(request.patientId())) {
+            if ("COMPLETED".equalsIgnoreCase(linkedAppointment.status())) {
+                throw new BusinessException("Lịch hẹn #" + request.appointmentId() + " đã hoàn thành khám trước đó", HttpStatus.CONFLICT);
+            }
+            if (!linkedAppointment.patientId().equals(request.patientId())) {
                 throw new BusinessException("Mã bệnh nhân không khớp với lịch hẹn #" + request.appointmentId(), HttpStatus.BAD_REQUEST);
             }
         }
@@ -159,6 +163,9 @@ public class ExaminationService {
                 appointmentClient.updateStatus(saved.getAppointmentId(), "COMPLETED", doctor.fullName(), "Hoàn thành khám bệnh");
             }
             publishCompletedAfterCommit(saved);
+        } else if (saved.getAppointmentId() != null && linkedAppointment != null
+                && !"CHECKED_IN".equalsIgnoreCase(linkedAppointment.status())) {
+            appointmentClient.updateStatus(saved.getAppointmentId(), "CHECKED_IN", doctor.fullName(), "Bắt đầu tiếp nhận khám bệnh");
         }
         return toResponse(saved);
     }

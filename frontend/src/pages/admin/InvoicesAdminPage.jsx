@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Ban, CreditCard, Eye, FileSpreadsheet, Plus, Printer, Receipt, Search, Trash2 } from "lucide-react";
 import { billingService } from "../../services/billingService";
 import { getCurrentUser } from "../../services/authService";
@@ -14,6 +15,7 @@ import ConfirmModal from "../../components/ConfirmModal";
 import Pagination from "../../components/Pagination";
 
 export default function InvoicesAdminPage() {
+  const [searchParams] = useSearchParams();
   const [invoices, setInvoices] = useState([]);
   const [exams, setExams] = useState([]);
   const [dispenses, setDispenses] = useState([]);
@@ -60,6 +62,33 @@ export default function InvoicesAdminPage() {
   useEffect(() => {
     loadAll();
   }, []);
+
+  useEffect(() => {
+    const examParam = searchParams.get("examinationId");
+    const dispParam = searchParams.get("dispenseId");
+    if (examParam) {
+      const existing = invoices.find((i) => String(i.examinationId) === String(examParam));
+      if (existing) {
+        setSelectedInvoice(existing);
+        if (existing.paymentStatus === "UNPAID") {
+          setPayForm((prev) => ({ ...prev, invoiceId: existing.id }));
+        }
+      } else {
+        setClinicForm((prev) => ({ ...prev, examinationId: examParam }));
+      }
+    }
+    if (dispParam) {
+      const existing = invoices.find((i) => String(i.dispenseId) === String(dispParam));
+      if (existing) {
+        setSelectedInvoice(existing);
+        if (existing.paymentStatus === "UNPAID") {
+          setPayForm((prev) => ({ ...prev, invoiceId: existing.id }));
+        }
+      } else {
+        setPharmacyForm((prev) => ({ ...prev, dispenseId: dispParam }));
+      }
+    }
+  }, [searchParams, invoices]);
 
   const handleCreateClinicInvoice = async (e) => {
     e.preventDefault();
