@@ -14,15 +14,18 @@ import {
   History,
   LayoutDashboard,
   Map,
+  Menu,
   Pill,
   Receipt,
   Search,
   Stethoscope,
   UserCog,
   Users,
-  BarChart3
+  BarChart3,
+  X
 } from "lucide-react";
 import { appointmentService } from "../services/appointmentService";
+import { getCurrentUser, MOCK_ACCOUNTS, setCurrentUserByRole, subscribeAuthChange } from "../services/authService";
 import clinicFacilityImg from "../assets/images/clinic-waiting.jpg";
 import doctorDefaultImg from "../assets/images/doctor-default.jpg";
 import MedicareLogo from "../components/MedicareLogo";
@@ -31,6 +34,13 @@ export default function AdminLayout() {
   const navigate = useNavigate();
   const [globalQuery, setGlobalQuery] = useState("");
   const [pendingCount, setPendingCount] = useState(0);
+  const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    const unsubscribe = subscribeAuthChange((nextUser) => setCurrentUser(nextUser));
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
     async function loadPending() {
@@ -47,12 +57,18 @@ export default function AdminLayout() {
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     if (!globalQuery.trim()) return;
+    setSidebarOpen(false);
     navigate(`/admin/appointments?q=${encodeURIComponent(globalQuery.trim())}`);
   };
 
+  const closeSidebar = () => setSidebarOpen(false);
+
   return (
     <div className="admin-shell">
-      <aside className="admin-sidebar">
+      {sidebarOpen && <div className="admin-sidebar-backdrop" onClick={closeSidebar} />}
+      <aside className={`admin-sidebar ${sidebarOpen ? "open" : ""}`} onClick={(e) => {
+        if (e.target.closest("a")) closeSidebar();
+      }}>
         <div className="admin-brand">
           <MedicareLogo size={38} darkText={false} />
         </div>
@@ -137,11 +153,21 @@ export default function AdminLayout() {
 
       <div className="admin-main">
         <div className="admin-topbar">
-          <div>
-            <h2 style={{ fontSize: "1.15rem", color: "#142B50" }}>Tổng quan quản trị MediCare</h2>
-            <p style={{ fontSize: "0.78rem", color: "#64748B" }}>
-              Quản lý bệnh nhân, bác sĩ, lịch hẹn và điều phối phòng khám đồng bộ
-            </p>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <button
+              type="button"
+              className="admin-mobile-toggle"
+              onClick={() => setSidebarOpen((prev) => !prev)}
+              aria-label="Mở menu quản trị"
+            >
+              {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+            <div>
+              <h2 style={{ fontSize: "1.15rem", color: "#142B50" }}>Tổng quan quản trị MediCare</h2>
+              <p style={{ fontSize: "0.78rem", color: "#64748B" }}>
+                Quản lý bệnh nhân, bác sĩ, lịch hẹn và điều phối phòng khám đồng bộ
+              </p>
+            </div>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
@@ -198,12 +224,24 @@ export default function AdminLayout() {
             <div style={{ display: "flex", alignItems: "center", gap: 10, paddingLeft: 10, borderLeft: "1px solid #E2E8F0" }}>
               <img
                 src={doctorDefaultImg}
-                alt="Admin"
+                alt={currentUser.fullName}
                 style={{ width: 38, height: 38, borderRadius: "50%", objectFit: "cover", border: "2px solid #E8F3FF" }}
               />
               <div style={{ lineHeight: 1.25 }}>
-                <div style={{ fontSize: "0.86rem", fontWeight: 700, color: "#142B50" }}>Nguyễn Thị Thúy Nga</div>
-                <div style={{ fontSize: "0.74rem", color: "#64748B" }}>Quản trị viên</div>
+                <div style={{ fontSize: "0.86rem", fontWeight: 700, color: "#142B50" }}>{currentUser.fullName}</div>
+                <select
+                  aria-label="Chuyển tài khoản giả lập"
+                  value={currentUser.role}
+                  onChange={(e) => setCurrentUserByRole(e.target.value)}
+                  className="mock-role-select"
+                  title={`Tài khoản giả lập: @${currentUser.username} (${currentUser.department})`}
+                >
+                  {MOCK_ACCOUNTS.map((acc) => (
+                    <option key={acc.role} value={acc.role}>
+                      {acc.roleLabel} ({acc.role})
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           </div>

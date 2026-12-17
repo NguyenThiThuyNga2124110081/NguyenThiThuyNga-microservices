@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { appointmentService } from "../../services/appointmentService";
+import { getCurrentUser } from "../../services/authService";
 import { patientService } from "../../services/patientService";
 import { doctorService } from "../../services/doctorService";
 import { medicalServiceApi } from "../../services/medicalServiceApi";
@@ -66,8 +67,8 @@ export default function AppointmentsPage() {
     try {
       await appointmentService.updateStatus(id, {
         status: newStatus,
-        changedBy: "Quản trị viên",
-        changeReason: `Cập nhật trạng thái sang ${newStatus} từ Admin`
+        changedBy: getCurrentUser().fullName,
+        changeReason: `Cập nhật trạng thái sang ${newStatus} từ ${getCurrentUser().roleLabel || "Admin"}`
       });
       setSuccessMsg(`Đã cập nhật trạng thái lịch hẹn #${id} thành ${newStatus}.`);
       await loadAppointments();

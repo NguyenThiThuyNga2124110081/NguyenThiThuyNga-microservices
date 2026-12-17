@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, Boxes, History, Pencil, Pill, Plus, Search, Trash2 } from "lucide-react";
 import { pharmacyService } from "../../services/pharmacyService";
+import { getCurrentUser } from "../../services/authService";
 import { examinationService } from "../../services/examinationService";
 import { extractApiError } from "../../utils/errorHelper";
 import { formatCurrency, formatDate, formatDateTime } from "../../utils/formatters";
@@ -43,9 +44,10 @@ export default function MedicinesAdminPage() {
 
   const [catName, setCatName] = useState("");
   const [supplierForm, setSupplierForm] = useState({ name: "", contactPerson: "", phoneNumber: "" });
-  const [importForm, setImportForm] = useState({ medicineId: "", batchNumber: "", quantityImported: 50, importPrice: "", expiryDate: "", supplierName: "", importedBy: "DS. Nguyễn Ngọc Thảo" });
-  const [exportForm, setExportForm] = useState({ exportType: "EXPIRED_DISPOSAL", medicineId: "", quantity: 10, reason: "", exportedBy: "DS. Nguyễn Ngọc Thảo" });
-  const [dispenseForm, setDispenseForm] = useState({ prescriptionId: "", examinationId: "", patientId: "", patientName: "", pharmacistName: "DS. Nguyễn Ngọc Thảo", notes: "", items: [{ medicineId: "", quantity: 1 }] });
+  const defaultPharmacist = getCurrentUser().role === "Pharmacist" ? getCurrentUser().fullName : "DS. Nguyễn Ngọc Thảo";
+  const [importForm, setImportForm] = useState({ medicineId: "", batchNumber: "", quantityImported: 50, importPrice: "", expiryDate: "", supplierName: "", importedBy: defaultPharmacist });
+  const [exportForm, setExportForm] = useState({ exportType: "EXPIRED_DISPOSAL", medicineId: "", quantity: 10, reason: "", exportedBy: defaultPharmacist });
+  const [dispenseForm, setDispenseForm] = useState({ prescriptionId: "", examinationId: "", patientId: "", patientName: "", pharmacistName: defaultPharmacist, notes: "", items: [{ medicineId: "", quantity: 1 }] });
 
   async function loadAll() {
     setLoading(true);

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Ban, CreditCard, Eye, FileSpreadsheet, Plus, Printer, Receipt, Search, Trash2 } from "lucide-react";
 import { billingService } from "../../services/billingService";
+import { getCurrentUser } from "../../services/authService";
 import { examinationService } from "../../services/examinationService";
 import { pharmacyService } from "../../services/pharmacyService";
 import { extractApiError } from "../../utils/errorHelper";
@@ -25,9 +26,10 @@ export default function InvoicesAdminPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
+  const defaultCashier = getCurrentUser().role === "Cashier" ? getCurrentUser().fullName : "Lê Hoàng Phương";
   const [clinicForm, setClinicForm] = useState({ examinationId: "", applyInsurance: true, additionalDiscount: 0, notes: "" });
   const [pharmacyForm, setPharmacyForm] = useState({ dispenseId: "", applyInsurance: false, additionalDiscount: 0, notes: "" });
-  const [payForm, setPayForm] = useState({ invoiceId: "", paymentMethodCode: "CASH", cashierName: "Lê Hoàng Phương", note: "" });
+  const [payForm, setPayForm] = useState({ invoiceId: "", paymentMethodCode: "CASH", cashierName: defaultCashier, note: "" });
   const [deleteId, setDeleteId] = useState(null);
 
   const [loading, setLoading] = useState(true);
@@ -106,7 +108,7 @@ export default function InvoicesAdminPage() {
         note: payForm.note
       });
       setSuccessMsg(`Đã xác nhận thanh toán thành công cho hóa đơn #${payForm.invoiceId}!`);
-      setPayForm({ invoiceId: "", paymentMethodCode: "CASH", cashierName: "Lê Hoàng Phương", note: "" });
+      setPayForm({ invoiceId: "", paymentMethodCode: "CASH", cashierName: defaultCashier, note: "" });
       await loadAll();
       if (selectedInvoice?.id) {
         const updated = await billingService.getInvoiceById(selectedInvoice.id);

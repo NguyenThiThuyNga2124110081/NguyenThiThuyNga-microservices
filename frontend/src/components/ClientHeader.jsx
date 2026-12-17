@@ -1,10 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, Link } from "react-router-dom";
-import { CalendarPlus, ChevronDown, Clock, MapPin, Menu, Phone, ShieldCheck, X } from "lucide-react";
+import { CalendarPlus, ChevronDown, Clock, MapPin, Menu, Phone, ShieldCheck, UserCheck, X } from "lucide-react";
 import MedicareLogo from "./MedicareLogo";
+import { getCurrentUser, subscribeAuthChange } from "../services/authService";
 
 export default function ClientHeader({ selectedCount = 0 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
+
+  useEffect(() => subscribeAuthChange(setCurrentUser), []);
 
   return (
     <header className="client-header-wrap">
@@ -24,8 +28,9 @@ export default function ClientHeader({ selectedCount = 0 }) {
               <span>227 Nguyễn Văn Cừ, P.4, Q.5, TP. Hồ Chí Minh</span>
             </span>
           </div>
-          <div style={{ fontSize: "0.78rem", color: "#BAE6FD" }}>
-            Chăm sóc tận tâm &bull; Chuẩn mực y khoa
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.78rem", color: "#BAE6FD" }}>
+            <UserCheck size={14} color="#38BDF8" />
+            <span>Tài khoản thử nghiệm: <strong style={{ color: "#FFFFFF" }}>{currentUser.fullName}</strong> ({currentUser.role})</span>
           </div>
         </div>
       </div>
