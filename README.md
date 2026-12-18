@@ -4,6 +4,7 @@
 - **Mã số sinh viên:** `2124110081`
 - **STT:** `15`
 - **Học phần:** Lập trình Web 3 – Spring Boot & Microservices
+- **Theo dõi tiến độ chi tiết:** Xem [CHECKLIST.md](./CHECKLIST.md)
 - **Tài liệu thiết kế & kiến trúc (V2):** [15_NguyenThiThuyNga_MS_V2.docx](./15_NguyenThiThuyNga_MS_V2.docx)
 
 ---
@@ -23,6 +24,7 @@ NguyenThiThuyNga-microservices/
 ├── database/                 # Script SQL khởi tạo & dữ liệu mẫu cho 6 Database (01..06)
 ├── docs/                     # Tài liệu phân tích, sơ đồ kiến trúc V2 & kiểm thử hệ thống
 ├── 15_NguyenThiThuyNga_MS_V2.docx
+├── CHECKLIST.md              # Checklist các chức năng đã hoàn thành & chưa hoàn thành
 └── README.md
 ```
 
