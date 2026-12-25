@@ -4,7 +4,6 @@ import {
   ArrowRight,
   CalendarCheck,
   CalendarPlus,
-  CheckCircle2,
   FileSearch,
   FlaskConical,
   LayoutGrid,
@@ -26,7 +25,6 @@ import { formatCurrency } from "../../utils/formatters";
 import clinicWaitingImg from "../../assets/images/clinic-waiting.jpg";
 import clinicPharmacyImg from "../../assets/images/clinic-pharmacy.jpg";
 import clinicLabImg from "../../assets/images/clinic-lab.jpg";
-import stethoscopeImg from "../../assets/images/stethoscope.jpg";
 
 export default function HomePage({ onQuickAddService }) {
   const navigate = useNavigate();
@@ -72,109 +70,73 @@ export default function HomePage({ onQuickAddService }) {
       <HeroBanner />
 
       <div className="container">
-        {/* Thanh tiện ích nhanh 5 cột giống ảnh thiết kế mẫu */}
+        {/* Thanh tiện ích nhanh 5 cột gọn gàng */}
         <section className="quick-strip">
           <Link to="/booking" className="quick-tile">
             <div className="quick-tile-icon"><CalendarPlus size={21} /></div>
             <div>
               <div style={{ fontWeight: 700, fontSize: "0.94rem", color: "#142B50" }}>Đặt lịch khám</div>
-              <div style={{ fontSize: "0.79rem", color: "#64748B" }}>Đăng ký nhanh, chọn bác sĩ và thời gian</div>
+              <div style={{ fontSize: "0.78rem", color: "#64748B" }}>Chọn bác sĩ &amp; giờ khám</div>
             </div>
           </Link>
           <Link to="/doctors" className="quick-tile">
             <div className="quick-tile-icon"><Search size={21} /></div>
             <div>
               <div style={{ fontWeight: 700, fontSize: "0.94rem", color: "#142B50" }}>Tìm bác sĩ</div>
-              <div style={{ fontSize: "0.79rem", color: "#64748B" }}>Xem danh sách và thông tin bác sĩ</div>
+              <div style={{ fontSize: "0.78rem", color: "#64748B" }}>Chuyên khoa &amp; lịch trực</div>
             </div>
           </Link>
           <Link to="/appointments" className="quick-tile">
             <div className="quick-tile-icon"><FileSearch size={21} /></div>
             <div>
               <div style={{ fontWeight: 700, fontSize: "0.94rem", color: "#142B50" }}>Tra cứu lịch hẹn</div>
-              <div style={{ fontSize: "0.79rem", color: "#64748B" }}>Kiểm tra trạng thái lịch đã đặt</div>
+              <div style={{ fontSize: "0.78rem", color: "#64748B" }}>Theo dõi trạng thái</div>
             </div>
           </Link>
           <Link to="/services" className="quick-tile">
             <div className="quick-tile-icon"><FlaskConical size={21} /></div>
             <div>
-              <div style={{ fontWeight: 700, fontSize: "0.94rem", color: "#142B50" }}>Dịch vụ xét nghiệm</div>
-              <div style={{ fontSize: "0.79rem", color: "#64748B" }}>Các xét nghiệm y tế phổ biến</div>
+              <div style={{ fontWeight: 700, fontSize: "0.94rem", color: "#142B50" }}>Dịch vụ y tế</div>
+              <div style={{ fontSize: "0.78rem", color: "#64748B" }}>Khám &amp; xét nghiệm</div>
             </div>
           </Link>
           <Link to="/pharmacy" className="quick-tile">
             <div className="quick-tile-icon"><Pill size={21} /></div>
             <div>
-              <div style={{ fontWeight: 700, fontSize: "0.94rem", color: "#142B50" }}>Tra cứu thuốc</div>
-              <div style={{ fontSize: "0.79rem", color: "#64748B" }}>Thông tin quầy thuốc MediCare</div>
+              <div style={{ fontWeight: 700, fontSize: "0.94rem", color: "#142B50" }}>Quầy thuốc</div>
+              <div style={{ fontSize: "0.78rem", color: "#64748B" }}>Tra cứu &amp; tư vấn dược</div>
             </div>
           </Link>
         </section>
 
-        {/* Khu vực 3 cột: Ảnh sảnh tiếp đón | Giới thiệu về MediCare | Tóm tắt Phòng khám & Quầy thuốc */}
-        <section className="intro-tri-grid">
+        {/* Giới thiệu MediCare 2 cột gọn nhẹ, tránh lặp chữ */}
+        <section className="intro-duo-grid">
           <div className="intro-photo-wrap">
             <img src={clinicWaitingImg} alt="Không gian phòng chờ và tiếp đón MediCare" />
           </div>
 
           <div className="intro-mid-panel">
-            <h2 className="section-title" style={{ marginBottom: 8 }}>Giới thiệu về MediCare</h2>
+            <h2 className="section-title" style={{ marginBottom: 8 }}>Phòng khám &amp; Quầy thuốc MediCare</h2>
             <p style={{ color: "#475569", fontSize: "0.92rem", marginBottom: 18 }}>
-              MediCare là phòng khám đa khoa kết hợp quầy thuốc, cung cấp dịch vụ khám chữa bệnh,
-              xét nghiệm, cấp phát thuốc và tư vấn sử dụng thuốc an toàn, hiệu quả.
+              Kết nối quy trình khám đa chuyên khoa, xét nghiệm cận lâm sàng và cấp phát thuốc theo đơn ngay tại một địa điểm.
             </p>
             <div className="grid-2" style={{ gap: 14 }}>
-              <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                 <div className="quick-tile-icon" style={{ width: 38, height: 38 }}><Stethoscope size={18} /></div>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: "0.88rem", color: "#142B50" }}>Đội ngũ bác sĩ chuyên khoa</div>
-                  <div style={{ fontSize: "0.78rem", color: "#64748B" }}>Giàu kinh nghiệm, tận tâm</div>
-                </div>
+                <div style={{ fontWeight: 700, fontSize: "0.88rem", color: "#142B50" }}>Bác sĩ chuyên khoa giàu kinh nghiệm</div>
               </div>
-              <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                 <div className="quick-tile-icon" style={{ width: 38, height: 38 }}><MonitorCheck size={18} /></div>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: "0.88rem", color: "#142B50" }}>Trang thiết bị hiện đại</div>
-                  <div style={{ fontSize: "0.78rem", color: "#64748B" }}>Hỗ trợ chẩn đoán chính xác</div>
-                </div>
+                <div style={{ fontWeight: 700, fontSize: "0.88rem", color: "#142B50" }}>Thiết bị xét nghiệm hiện đại</div>
               </div>
-              <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                 <div className="quick-tile-icon" style={{ width: 38, height: 38 }}><CalendarCheck size={18} /></div>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: "0.88rem", color: "#142B50" }}>Đặt lịch thuận tiện</div>
-                  <div style={{ fontSize: "0.78rem", color: "#64748B" }}>Nhanh chóng, tiết kiệm thời gian</div>
-                </div>
+                <div style={{ fontWeight: 700, fontSize: "0.88rem", color: "#142B50" }}>Đặt lịch trực tuyến nhanh chóng</div>
               </div>
-              <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                 <div className="quick-tile-icon" style={{ width: 38, height: 38 }}><Pill size={18} /></div>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: "0.88rem", color: "#142B50" }}>Quầy thuốc thuận tiện</div>
-                  <div style={{ fontSize: "0.78rem", color: "#64748B" }}>Cấp phát theo đơn và tư vấn</div>
-                </div>
+                <div style={{ fontWeight: 700, fontSize: "0.88rem", color: "#142B50" }}>Quầy thuốc chuẩn &amp; tư vấn dược sĩ</div>
               </div>
-            </div>
-          </div>
-
-          <div className="intro-summary-card">
-            <img src={stethoscopeImg} alt="" className="intro-stethoscope-bg" />
-            <div style={{ position: "relative", zIndex: 1 }}>
-              <h3 style={{ fontSize: "1.08rem", color: "#142B50", marginBottom: 14 }}>
-                Phòng khám &amp; <br />Quầy thuốc MediCare
-              </h3>
-              <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 10, fontSize: "0.88rem", color: "#1E293B", fontWeight: 600 }}>
-                <li style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <CheckCircle2 size={17} color="#16A34A" /> Khám đa chuyên khoa
-                </li>
-                <li style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <CheckCircle2 size={17} color="#16A34A" /> Dịch vụ xét nghiệm
-                </li>
-                <li style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <CheckCircle2 size={17} color="#16A34A" /> Cấp phát thuốc theo đơn
-                </li>
-                <li style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <CheckCircle2 size={17} color="#16A34A" /> Tư vấn sử dụng thuốc
-                </li>
-              </ul>
             </div>
           </div>
         </section>

@@ -46,26 +46,30 @@ public class AsyncDemoController {
         return "Đặt lịch khám thành công";
     }
 
-    // Lab 04 Câu A - Demo Đồng bộ (~6 giây)
-    @PostMapping("/order/sync")
-    public Map<String, Object> createDemoOrderSync(@Valid @RequestBody AppointmentEmailMessage request) throws InterruptedException {
+    // Lab 04 Câu A - Demo Đồng bộ (~1s xử lý + gửi Email trên cùng Thread)
+    @PostMapping("/appointment/sync")
+    public Map<String, Object> createDemoAppointmentSync(@Valid @RequestBody AppointmentEmailMessage request) throws InterruptedException {
         long start = System.currentTimeMillis();
         String requestThread = Thread.currentThread().getName();
         Thread.sleep(1000);
-        emailService.sendEmail(request);
+        EmailService.EmailDeliveryResult result = emailService.sendEmail(request);
         long elapsed = System.currentTimeMillis() - start;
         return Map.of(
                 "mode", "SYNC",
+                "mailMode", result.mailMode(),
+                "sent", result.sent(),
+                "to", request.email(),
+                "detail", result.detail(),
                 "message", "Xử lý đồng bộ hoàn tất (Client chờ gửi Email xong)",
                 "requestThread", requestThread,
-                "emailThread", requestThread,
+                "emailThread", result.emailThread(),
                 "durationMs", elapsed
         );
     }
 
-    // Lab 04 Câu A - Demo Bất đồng bộ @Async (~1 giây)
-    @PostMapping("/order/async")
-    public Map<String, Object> createDemoOrderAsync(@Valid @RequestBody AppointmentEmailMessage request) throws InterruptedException {
+    // Lab 04 Câu A - Demo Bất đồng bộ @Async (~1 giây, Email gửi ở Thread nền)
+    @PostMapping("/appointment/async")
+    public Map<String, Object> createDemoAppointmentAsync(@Valid @RequestBody AppointmentEmailMessage request) throws InterruptedException {
         long start = System.currentTimeMillis();
         String requestThread = Thread.currentThread().getName();
         Thread.sleep(1000);
@@ -73,6 +77,8 @@ public class AsyncDemoController {
         long elapsed = System.currentTimeMillis() - start;
         return Map.of(
                 "mode", "ASYNC",
+                "mailMode", emailService.isSmtpConfigured() ? "REAL_SMTP" : "SIMULATION",
+                "to", request.email(),
                 "message", "Xử lý bất đồng bộ @Async thành công (Email đang gửi ở Thread nền)",
                 "requestThread", requestThread,
                 "emailThread", "Chạy ở Thread khác (@Async taskExecutor)",
@@ -80,9 +86,9 @@ public class AsyncDemoController {
         );
     }
 
-    // Lab 04 Câu C - Demo gửi Message qua RabbitMQ (~1 giây)
-    @PostMapping("/order/rabbitmq")
-    public Map<String, Object> createDemoOrderRabbitMQ(@Valid @RequestBody AppointmentEmailMessage request) throws InterruptedException {
+    // Lab 04 Câu C - Demo gửi Message qua RabbitMQ (~1 giây, Consumer gửi Email ở Thread nền)
+    @PostMapping("/appointment/rabbitmq")
+    public Map<String, Object> createDemoAppointmentRabbitMQ(@Valid @RequestBody AppointmentEmailMessage request) throws InterruptedException {
         long start = System.currentTimeMillis();
         String requestThread = Thread.currentThread().getName();
         Thread.sleep(1000);
@@ -90,8 +96,10 @@ public class AsyncDemoController {
         long elapsed = System.currentTimeMillis() - start;
         return Map.of(
                 "mode", "RABBITMQ_JSON",
+                "mailMode", emailService.isSmtpConfigured() ? "REAL_SMTP" : "SIMULATION",
                 "queue", RabbitMQConfig.QUEUE_NAME,
-                "message", "Đã lưu đơn khám và đẩy Message JSON vào RabbitMQ queue " + RabbitMQConfig.QUEUE_NAME,
+                "to", request.email(),
+                "message", "Đã lưu lịch khám và đẩy Message JSON vào RabbitMQ queue " + RabbitMQConfig.QUEUE_NAME,
                 "requestThread", requestThread,
                 "durationMs", elapsed
         );

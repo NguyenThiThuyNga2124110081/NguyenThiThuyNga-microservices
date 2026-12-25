@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Link } from "react-router-dom";
-import { CalendarPlus, ChevronDown, Clock, MapPin, Menu, Phone, ShieldCheck, UserCheck, X } from "lucide-react";
+import { CalendarPlus, Clock, MapPin, Menu, Phone, ShieldCheck, UserCheck, X } from "lucide-react";
 import MedicareLogo from "./MedicareLogo";
 import { getCurrentUser, subscribeAuthChange } from "../services/authService";
 
@@ -21,16 +21,16 @@ export default function ClientHeader({ selectedCount = 0 }) {
             </span>
             <span className="topbar-item">
               <Clock size={14} color="#38BDF8" />
-              <span>Giờ làm việc: Thứ 2 – Thứ 7 (07:30 – 17:30)</span>
+              <span>T2 – T7 (07:30 – 17:30)</span>
             </span>
             <span className="topbar-item">
               <MapPin size={14} color="#38BDF8" />
-              <span>227 Nguyễn Văn Cừ, P.4, Q.5, TP. Hồ Chí Minh</span>
+              <span>227 Nguyễn Văn Cừ, Q.5, TP.HCM</span>
             </span>
           </div>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.78rem", color: "#BAE6FD" }}>
             <UserCheck size={14} color="#38BDF8" />
-            <span>Tài khoản thử nghiệm: <strong style={{ color: "#FFFFFF" }}>{currentUser.fullName}</strong> ({currentUser.role})</span>
+            <span><strong style={{ color: "#FFFFFF" }}>{currentUser.fullName}</strong> ({currentUser.role})</span>
           </div>
         </div>
       </div>
@@ -55,8 +55,7 @@ export default function ClientHeader({ selectedCount = 0 }) {
               Trang chủ
             </NavLink>
             <NavLink to="/specialties" className={({ isActive }) => `client-nav-link ${isActive ? "active" : ""}`} onClick={() => setMenuOpen(false)}>
-              <span>Chuyên khoa</span>
-              <ChevronDown size={14} />
+              Chuyên khoa
             </NavLink>
             <NavLink to="/doctors" className={({ isActive }) => `client-nav-link ${isActive ? "active" : ""}`} onClick={() => setMenuOpen(false)}>
               Đội ngũ bác sĩ
