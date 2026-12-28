@@ -11,8 +11,8 @@ public class ExaminationClient {
     private final RestClient restClient;
 
     public ExaminationClient(RestClient.Builder builder,
-                             @Value("${services.examination.url:http://localhost:8084}") String url) {
-        this.restClient = builder.baseUrl(url).build();
+                             @Value("${services.examination.url:http://examination-service}") String url) {
+        this.restClient = builder.clone().baseUrl(url).build();
     }
 
     public ExaminationDTO getById(Long examinationId) {

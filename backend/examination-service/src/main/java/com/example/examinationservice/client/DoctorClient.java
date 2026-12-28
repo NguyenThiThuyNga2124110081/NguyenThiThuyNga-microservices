@@ -11,8 +11,8 @@ public class DoctorClient {
     private final RestClient restClient;
 
     public DoctorClient(RestClient.Builder builder,
-                        @Value("${services.doctor.url:http://localhost:8083}") String url) {
-        this.restClient = builder.baseUrl(url).build();
+                        @Value("${services.doctor.url:http://doctor-service}") String url) {
+        this.restClient = builder.clone().baseUrl(url).build();
     }
 
     public DoctorDTO getById(Long id) {

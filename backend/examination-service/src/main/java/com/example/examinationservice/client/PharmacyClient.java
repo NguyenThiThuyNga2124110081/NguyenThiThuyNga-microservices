@@ -11,8 +11,8 @@ public class PharmacyClient {
     private final RestClient restClient;
 
     public PharmacyClient(RestClient.Builder builder,
-                          @Value("${services.pharmacy.url:http://localhost:8085}") String url) {
-        this.restClient = builder.baseUrl(url).build();
+                          @Value("${services.pharmacy.url:http://pharmacy-service}") String url) {
+        this.restClient = builder.clone().baseUrl(url).build();
     }
 
     public MedicineAvailabilityDTO checkAvailability(Long medicineId, int quantity) {

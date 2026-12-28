@@ -12,9 +12,9 @@ public class PatientClient {
 
     public PatientClient(
             RestClient.Builder builder,
-            @Value("${services.patient.url:http://localhost:8081}") String url
+            @Value("${services.patient.url:http://patient-service}") String url
     ) {
-        this.restClient = builder
+        this.restClient = builder.clone()
                 .baseUrl(url)
                 .build();
     }

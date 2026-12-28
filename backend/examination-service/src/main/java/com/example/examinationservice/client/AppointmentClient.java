@@ -16,8 +16,8 @@ public class AppointmentClient {
     private final RestClient restClient;
 
     public AppointmentClient(RestClient.Builder builder,
-                             @Value("${services.appointment.url:http://localhost:8082}") String url) {
-        this.restClient = builder.baseUrl(url).build();
+                             @Value("${services.appointment.url:http://appointment-service}") String url) {
+        this.restClient = builder.clone().baseUrl(url).build();
     }
 
     public AppointmentDTO getById(Long id) {
