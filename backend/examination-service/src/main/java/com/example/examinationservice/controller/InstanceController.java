@@ -12,8 +12,16 @@ public class InstanceController {
     @Value("${server.port}")
     private String port;
 
+    @Value("${app.message:Welcome to Examination Service (Local)}")
+    private String message;
+
     @GetMapping("/instance")
     public String getInstance() {
         return "Examination Service - Port: " + port;
+    }
+
+    @GetMapping("/message")
+    public String getMessage() {
+        return message;
     }
 }
